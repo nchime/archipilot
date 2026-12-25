@@ -25,6 +25,7 @@ export function StudioEditor() {
   const {
     projectName,
     presetId,
+    initialSnapshot,
     past,
     future,
     isLayouting,
@@ -33,12 +34,13 @@ export function StudioEditor() {
     undo,
     redo,
     applyAutoLayout,
-    resetToPreset,
+    resetToInitial,
     saveCurrentProject,
     importProjectJson,
   } = useArchStore();
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
   const quickAddRef = useRef<((serviceId: string) => void) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -144,11 +146,15 @@ export function StudioEditor() {
             <span className="hidden md:inline">자동 정렬</span>
           </button>
 
-          {presetId && (
+          {(initialSnapshot || presetId) && (
             <button
               type="button"
-              onClick={resetToPreset}
-              title="원본 프리셋으로 되돌리기"
+              onClick={() => setResetConfirmOpen(true)}
+              title={
+                presetId
+                  ? "원본 프리셋 초기 상태로 되돌리기"
+                  : "처음 열었던 초기 상태로 되돌리기"
+              }
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/15"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -212,6 +218,63 @@ export function StudioEditor() {
       </div>
 
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
+
+      {/* Reset Confirmation Modal */}
+      {resetConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          onClick={() => setResetConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#D97706]">
+                <RotateCcw className="h-4.5 w-4.5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  초기 상태로 되돌릴까요?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {presetId
+                    ? "수정하거나 추가한 노드와 연결선을 모두 되돌리고, 선택한 AWS 프리셋의 원본 초기 상태로 복원합니다."
+                    : "현재 편집 내용을 모두 되돌리고, 이 프로젝트를 처음 열었던 초기 상태로 복원합니다."}
+                </p>
+                <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500">
+                  실수로 초기화해도{" "}
+                  <span className="font-semibold text-slate-700">
+                    Cmd/Ctrl + Z
+                  </span>
+                  로 초기화 직전 상태로 바로 복구할 수 있습니다.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setResetConfirmOpen(false)}
+                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetToInitial();
+                  setResetConfirmOpen(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#232F3E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1a2430]"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[#FF9900]" />
+                초기화 실행
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

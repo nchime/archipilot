@@ -13,6 +13,7 @@ import {
   type NodeTypes,
   type EdgeTypes,
 } from "@xyflow/react";
+import { RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import { useArchStore } from "@/store/useArchStore";
 import { AwsServiceNode } from "@/components/canvas/AwsServiceNode";
 import { AwsGroupNode } from "@/components/canvas/AwsGroupNode";
@@ -35,6 +36,8 @@ export function ArchitectureCanvas({
     nodes,
     edges,
     isLayouting,
+    fitViewNonce,
+    smartFeedback,
     onNodesChange,
     onEdgesChange,
     onConnect,
@@ -44,6 +47,7 @@ export function ArchitectureCanvas({
     pushHistory,
     undo,
     redo,
+    clearSmartFeedback,
   } = useArchStore();
 
   const nodeTypes: NodeTypes = useMemo(
@@ -61,13 +65,22 @@ export function ArchitectureCanvas({
     []
   );
 
-  // Fit view when switching project or after auto-layout completes
+  // Fit view when switching project, resetting to initial, smart adding, or after auto-layout
   useEffect(() => {
     const timer = setTimeout(() => {
       fitView({ padding: 0.14, duration: 280 });
     }, 60);
     return () => clearTimeout(timer);
-  }, [projectId, isLayouting, fitView]);
+  }, [projectId, isLayouting, fitViewNonce, fitView]);
+
+  // Auto-dismiss smart feedback toast after 4.5s
+  useEffect(() => {
+    if (!smartFeedback) return;
+    const timer = setTimeout(() => {
+      clearSmartFeedback();
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [smartFeedback, clearSmartFeedback]);
 
   // Register quick-add handler so left palette "+" places node near viewport center
   const handleQuickAdd = useCallback(
@@ -250,6 +263,39 @@ export function ArchitectureCanvas({
           }}
           className="!rounded-xl !border !border-slate-200 !bg-white/95 !shadow-sm"
         />
+
+        {/* Smart Add / Remove / Reset Toast Feedback */}
+        {smartFeedback && (
+          <Panel position="top-center" className="!mt-3">
+            <div
+              className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-md backdrop-blur-xs ${
+                smartFeedback.tone === "added"
+                  ? "border-amber-300 bg-amber-50/95 text-amber-950"
+                  : smartFeedback.tone === "removed"
+                    ? "border-slate-300 bg-white/95 text-slate-700"
+                    : "border-sky-300 bg-sky-50/95 text-sky-950"
+              }`}
+            >
+              {smartFeedback.tone === "added" && (
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#FF9900]" />
+              )}
+              {smartFeedback.tone === "removed" && (
+                <Trash2 className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+              )}
+              {smartFeedback.tone === "reset" && (
+                <RotateCcw className="h-3.5 w-3.5 shrink-0 text-sky-600" />
+              )}
+              <span>{smartFeedback.message}</span>
+              <button
+                type="button"
+                onClick={clearSmartFeedback}
+                className="ml-1 rounded-full p-0.5 text-slate-400 hover:bg-black/5 hover:text-slate-700"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          </Panel>
+        )}
 
         {/* Subtle bottom-center legend & tip */}
         <Panel position="bottom-center" className="!mb-3">

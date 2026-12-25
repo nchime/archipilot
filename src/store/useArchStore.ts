@@ -21,13 +21,24 @@ import type {
 } from "@/types/architecture";
 import { getAwsService } from "@/data/awsCatalog";
 import { ARCHITECTURE_PRESETS } from "@/data/presets";
+import { SMART_ADDON_MAP } from "@/data/smartAddons";
 import { runAutoLayout, sortNodesParentFirst } from "@/lib/layout";
+import {
+  applySmartAddonToGraph,
+  removeLatestServiceFromGraph,
+} from "@/lib/smartAdd";
 
 const STORAGE_KEY = "archipilot_saved_projects_v1";
 
 interface Snapshot {
   nodes: ArchNode[];
   edges: ArchEdge[];
+}
+
+export interface SmartFeedback {
+  id: number;
+  message: string;
+  tone: "added" | "removed" | "reset";
 }
 
 interface ArchState {
@@ -48,9 +59,12 @@ interface ArchState {
   selectedNodeId: string | null;
   selectedEdgeId: string | null;
 
-  // History
+  // History & initial snapshot
+  initialSnapshot: Snapshot | null;
   past: Snapshot[];
   future: Snapshot[];
+  fitViewNonce: number;
+  smartFeedback: SmartFeedback | null;
 
   // Saved library
   savedProjects: SavedProject[];
@@ -68,7 +82,11 @@ interface ArchState {
   loadBlankCanvas: () => void;
   loadSavedProject: (project: SavedProject) => void;
   importProjectJson: (project: SavedProject) => void;
-  resetToPreset: () => void;
+  resetToInitial: () => void;
+
+  addSmartAddon: (addonId: string, autoLayoutAfter?: boolean) => Promise<void>;
+  removeSmartAddon: (addonId: string) => void;
+  clearSmartFeedback: () => void;
 
   onNodesChange: (changes: NodeChange<ArchNode>[]) => void;
   onEdgesChange: (changes: EdgeChange<ArchEdge>[]) => void;
@@ -149,8 +167,11 @@ export const useArchStore = create<ArchState>((set, get) => ({
   selectedNodeId: null,
   selectedEdgeId: null,
 
+  initialSnapshot: null,
   past: [],
   future: [],
+  fitViewNonce: 0,
+  smartFeedback: null,
 
   savedProjects: [],
   isLayouting: false,
@@ -166,7 +187,8 @@ export const useArchStore = create<ArchState>((set, get) => ({
 
   loadPreset: (preset) => {
     const cloned = cloneGraph(preset.nodes, preset.edges);
-    set({
+    const sortedNodes = sortNodesParentFirst(cloned.nodes);
+    set((state) => ({
       view: "editor",
       projectId: createId("proj"),
       projectName: preset.name,
@@ -174,17 +196,44 @@ export const useArchStore = create<ArchState>((set, get) => ({
       presetId: preset.id,
       estimatedCost: preset.estimatedCost,
       lastSavedAt: undefined,
-      nodes: sortNodesParentFirst(cloned.nodes),
+      nodes: sortedNodes,
       edges: cloned.edges,
+      initialSnapshot: cloneGraph(sortedNodes, cloned.edges),
       selectedNodeId: null,
       selectedEdgeId: null,
       past: [],
       future: [],
-    });
+      fitViewNonce: state.fitViewNonce + 1,
+      smartFeedback: null,
+    }));
   },
 
   loadBlankCanvas: () => {
-    set({
+    const initialNodes: ArchNode[] = [
+      {
+        id: "vpc-init",
+        type: "awsGroup",
+        position: { x: 260, y: 80 },
+        style: { width: 580, height: 360 },
+        data: {
+          serviceId: "group.vpc",
+          groupKind: "vpc",
+          label: "Main VPC",
+          subtitle: "10.0.0.0/16 · ap-northeast-2",
+        },
+      },
+      {
+        id: "users-init",
+        type: "awsService",
+        position: { x: 30, y: 210 },
+        data: {
+          serviceId: "ext.users",
+          label: "Users / Client",
+          subtitle: "Web / Mobile",
+        },
+      },
+    ];
+    set((state) => ({
       view: "editor",
       projectId: createId("proj"),
       projectName: "커스텀 AWS 아키텍처",
@@ -192,41 +241,22 @@ export const useArchStore = create<ArchState>((set, get) => ({
       presetId: undefined,
       estimatedCost: "직접 산정",
       lastSavedAt: undefined,
-      nodes: [
-        {
-          id: "vpc-init",
-          type: "awsGroup",
-          position: { x: 260, y: 80 },
-          style: { width: 580, height: 360 },
-          data: {
-            serviceId: "group.vpc",
-            groupKind: "vpc",
-            label: "Main VPC",
-            subtitle: "10.0.0.0/16 · ap-northeast-2",
-          },
-        },
-        {
-          id: "users-init",
-          type: "awsService",
-          position: { x: 30, y: 210 },
-          data: {
-            serviceId: "ext.users",
-            label: "Users / Client",
-            subtitle: "Web / Mobile",
-          },
-        },
-      ],
+      nodes: initialNodes,
       edges: [],
+      initialSnapshot: cloneGraph(initialNodes, []),
       selectedNodeId: null,
       selectedEdgeId: null,
       past: [],
       future: [],
-    });
+      fitViewNonce: state.fitViewNonce + 1,
+      smartFeedback: null,
+    }));
   },
 
   loadSavedProject: (project) => {
     const cloned = cloneGraph(project.nodes, project.edges);
-    set({
+    const sortedNodes = sortNodesParentFirst(cloned.nodes);
+    set((state) => ({
       view: "editor",
       projectId: project.id,
       projectName: project.name,
@@ -234,48 +264,160 @@ export const useArchStore = create<ArchState>((set, get) => ({
       presetId: project.presetId,
       estimatedCost: project.estimatedCost ?? "직접 산정",
       lastSavedAt: project.updatedAt,
-      nodes: sortNodesParentFirst(cloned.nodes),
+      nodes: sortedNodes,
       edges: cloned.edges,
+      initialSnapshot: cloneGraph(sortedNodes, cloned.edges),
       selectedNodeId: null,
       selectedEdgeId: null,
       past: [],
       future: [],
-    });
+      fitViewNonce: state.fitViewNonce + 1,
+      smartFeedback: null,
+    }));
   },
 
   importProjectJson: (project) => {
     const cloned = cloneGraph(project.nodes ?? [], project.edges ?? []);
-    set({
+    const sortedNodes = sortNodesParentFirst(cloned.nodes);
+    set((state) => ({
       view: "editor",
       projectId: project.id || createId("proj"),
       projectName: project.name || "가져온 AWS 아키텍처",
       projectDescription: project.description || "",
       presetId: project.presetId,
       estimatedCost: project.estimatedCost ?? "직접 산정",
-      nodes: sortNodesParentFirst(cloned.nodes),
+      nodes: sortedNodes,
       edges: cloned.edges,
+      initialSnapshot: cloneGraph(sortedNodes, cloned.edges),
       selectedNodeId: null,
       selectedEdgeId: null,
       past: [],
       future: [],
-    });
+      fitViewNonce: state.fitViewNonce + 1,
+      smartFeedback: null,
+    }));
   },
 
-  resetToPreset: () => {
-    const { presetId, nodes, edges, past } = get();
-    if (!presetId) return;
-    const preset = ARCHITECTURE_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    const cloned = cloneGraph(preset.nodes, preset.edges);
+  resetToInitial: () => {
+    const { presetId, initialSnapshot, nodes, edges, past, fitViewNonce } =
+      get();
+
+    let targetSnapshot: Snapshot | null = null;
+    let feedbackLabel = "처음 열었던 초기 상태로 복원되었습니다.";
+
+    if (initialSnapshot) {
+      targetSnapshot = cloneGraph(initialSnapshot.nodes, initialSnapshot.edges);
+      if (presetId) {
+        feedbackLabel = "원본 프리셋 초기 상태로 복원되었습니다.";
+      }
+    } else if (presetId) {
+      const preset = ARCHITECTURE_PRESETS.find((p) => p.id === presetId);
+      if (preset) {
+        targetSnapshot = cloneGraph(preset.nodes, preset.edges);
+        feedbackLabel = "원본 프리셋 초기 상태로 복원되었습니다.";
+      }
+    }
+
+    if (!targetSnapshot) return;
+
     set({
       past: [...past.slice(-24), cloneGraph(nodes, edges)],
       future: [],
-      nodes: sortNodesParentFirst(cloned.nodes),
-      edges: cloned.edges,
+      nodes: sortNodesParentFirst(targetSnapshot.nodes),
+      edges: targetSnapshot.edges,
       selectedNodeId: null,
       selectedEdgeId: null,
+      fitViewNonce: fitViewNonce + 1,
+      smartFeedback: {
+        id: Date.now(),
+        message: `${feedbackLabel} (Cmd/Ctrl+Z로 되돌릴 수 있습니다)`,
+        tone: "reset",
+      },
     });
   },
+
+  addSmartAddon: async (addonId, autoLayoutAfter = false) => {
+    const addon = SMART_ADDON_MAP[addonId];
+    if (!addon) return;
+
+    const { nodes, edges, past } = get();
+    const prevSnapshot = cloneGraph(nodes, edges);
+    const result = applySmartAddonToGraph(nodes, edges, addon);
+
+    const connSummary =
+      result.connectedLabels.length > 0
+        ? ` · ${result.connectedLabels.join(", ")}와 자동 연결`
+        : " · 연결 대상 없음(단독 배치)";
+
+    const feedback: SmartFeedback = {
+      id: Date.now(),
+      message: `${addon.label} → ${result.placementLabel}에 추가${connSummary}`,
+      tone: "added",
+    };
+
+    if (autoLayoutAfter) {
+      set({
+        past: [...past.slice(-29), prevSnapshot],
+        future: [],
+        nodes: result.nodes,
+        edges: result.edges,
+        selectedNodeId: result.addedNodeId,
+        selectedEdgeId: null,
+        isLayouting: true,
+        smartFeedback: feedback,
+      });
+      try {
+        const laidOut = await runAutoLayout(result.nodes, result.edges);
+        set((state) => ({
+          nodes: laidOut.nodes,
+          edges: laidOut.edges,
+          isLayouting: false,
+          fitViewNonce: state.fitViewNonce + 1,
+        }));
+      } catch {
+        set({ isLayouting: false });
+      }
+      return;
+    }
+
+    set((state) => ({
+      past: [...past.slice(-29), prevSnapshot],
+      future: [],
+      nodes: result.nodes,
+      edges: result.edges,
+      selectedNodeId: result.addedNodeId,
+      selectedEdgeId: null,
+      fitViewNonce: state.fitViewNonce + 1,
+      smartFeedback: feedback,
+    }));
+  },
+
+  removeSmartAddon: (addonId) => {
+    const addon = SMART_ADDON_MAP[addonId];
+    if (!addon) return;
+
+    const { nodes, edges, past, selectedNodeId } = get();
+    const result = removeLatestServiceFromGraph(nodes, edges, addon.serviceId);
+    if (!result.removedNodeLabel) return;
+
+    const stillHasSelected =
+      selectedNodeId && result.nodes.some((n) => n.id === selectedNodeId);
+
+    set({
+      past: [...past.slice(-29), cloneGraph(nodes, edges)],
+      future: [],
+      nodes: result.nodes,
+      edges: result.edges,
+      selectedNodeId: stillHasSelected ? selectedNodeId : null,
+      smartFeedback: {
+        id: Date.now(),
+        message: `${result.removedNodeLabel} 리소스가 다이어그램에서 제거되었습니다.`,
+        tone: "removed",
+      },
+    });
+  },
+
+  clearSmartFeedback: () => set({ smartFeedback: null }),
 
   pushHistory: () => {
     const { nodes, edges, past } = get();
@@ -592,10 +734,28 @@ export const useArchStore = create<ArchState>((set, get) => ({
     set({ isLayouting: true });
     try {
       const laidOut = await runAutoLayout(nodes, edges);
-      set({ nodes: laidOut, isLayouting: false });
+      set((state) => ({
+        nodes: laidOut.nodes,
+        edges: laidOut.edges,
+        isLayouting: false,
+        fitViewNonce: state.fitViewNonce + 1,
+        smartFeedback: {
+          id: Date.now(),
+          message:
+            "ELK 자동 정렬이 완료되었습니다. (Cmd/Ctrl+Z로 되돌릴 수 있습니다)",
+          tone: "reset",
+        },
+      }));
     } catch (err) {
       console.error("Auto layout failed:", err);
-      set({ isLayouting: false });
+      set({
+        isLayouting: false,
+        smartFeedback: {
+          id: Date.now(),
+          message: "자동 정렬 중 오류가 발생했습니다.",
+          tone: "removed",
+        },
+      });
     }
   },
 

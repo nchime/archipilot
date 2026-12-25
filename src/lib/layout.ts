@@ -28,19 +28,77 @@ export function sortNodesParentFirst(nodes: ArchNode[]): ArchNode[] {
     const da = getDepth(a.id);
     const db = getDepth(b.id);
     if (da !== db) return da - db;
-    // Groups before non-groups at the same depth
     const ga = a.type === "awsGroup" ? 0 : 1;
     const gb = b.type === "awsGroup" ? 0 : 1;
     return ga - gb;
   });
 }
 
-export async function runAutoLayout(
+function getAbsoluteCenter(
+  node: ArchNode,
+  nodeMap: Map<string, ArchNode>
+): { cx: number; cy: number } {
+  let x = node.position.x;
+  let y = node.position.y;
+  let p = node.parentId;
+  const visited = new Set<string>([node.id]);
+
+  while (p && nodeMap.has(p) && !visited.has(p)) {
+    visited.add(p);
+    const parent = nodeMap.get(p)!;
+    x += parent.position.x;
+    y += parent.position.y;
+    p = parent.parentId;
+  }
+
+  const w =
+    node.type === "awsGroup"
+      ? Number(node.style?.width ?? node.width ?? 280)
+      : Number(node.measured?.width ?? DEFAULT_SERVICE_WIDTH);
+  const h =
+    node.type === "awsGroup"
+      ? Number(node.style?.height ?? node.height ?? 180)
+      : Number(node.measured?.height ?? DEFAULT_SERVICE_HEIGHT);
+
+  return { cx: x + w / 2, cy: y + h / 2 };
+}
+
+export function optimizeEdgeHandles(
   nodes: ArchNode[],
   edges: ArchEdge[]
-): Promise<ArchNode[]> {
-  if (nodes.length === 0) return nodes;
+): ArchEdge[] {
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  return edges.map((edge) => {
+    const src = nodeMap.get(edge.source);
+    const tgt = nodeMap.get(edge.target);
+    if (!src || !tgt) return edge;
 
+    const sc = getAbsoluteCenter(src, nodeMap);
+    const tc = getAbsoluteCenter(tgt, nodeMap);
+    const dx = tc.cx - sc.cx;
+    const dy = tc.cy - sc.cy;
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return {
+        ...edge,
+        sourceHandle: dx >= 0 ? "right" : "left",
+        targetHandle: dx >= 0 ? "left" : "right",
+      };
+    }
+
+    return {
+      ...edge,
+      sourceHandle: dy >= 0 ? "bottom" : "top",
+      targetHandle: dy >= 0 ? "top" : "bottom",
+    };
+  });
+}
+
+function buildRootGraph(
+  nodes: ArchNode[],
+  edges: ArchEdge[],
+  hierarchyHandling: "INCLUDE_CHILDREN" | "SEPARATE_CHILDREN"
+): ElkNode {
   const nodeMap = new Map<string, ArchNode>(nodes.map((n) => [n.id, n]));
   const childrenByParent = new Map<string | null, ArchNode[]>();
 
@@ -55,21 +113,22 @@ export async function runAutoLayout(
   const buildElkNode = (node: ArchNode): ElkNode => {
     const kids = childrenByParent.get(node.id) ?? [];
     if (node.type === "awsGroup") {
+      const emptySize =
+        kids.length === 0
+          ? {
+              width: Number(node.style?.width ?? node.width ?? 280),
+              height: Number(node.style?.height ?? node.height ?? 200),
+            }
+          : {};
       return {
         id: node.id,
-        width:
-          kids.length === 0
-            ? Number(node.style?.width ?? 280)
-            : undefined,
-        height:
-          kids.length === 0
-            ? Number(node.style?.height ?? 200)
-            : undefined,
+        ...emptySize,
         layoutOptions: {
-          "elk.padding": "[top=56,left=28,bottom=28,right=28]",
-          "elk.spacing.nodeNode": "36",
-          "elk.layered.spacing.nodeNodeBetweenLayers": "64",
+          "elk.algorithm": "layered",
           "elk.direction": "RIGHT",
+          "elk.padding": "[top=56,left=28,bottom=28,right=28]",
+          "elk.spacing.nodeNode": "34",
+          "elk.layered.spacing.nodeNodeBetweenLayers": "60",
         },
         children: kids.map(buildElkNode),
       };
@@ -91,22 +150,41 @@ export async function runAutoLayout(
       targets: [e.target],
     }));
 
-  const rootGraph: ElkNode = {
+  return {
     id: "root",
     layoutOptions: {
       "elk.algorithm": "layered",
       "elk.direction": "RIGHT",
-      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
-      "elk.spacing.nodeNode": "44",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "76",
+      "elk.hierarchyHandling": hierarchyHandling,
+      "elk.spacing.nodeNode": "42",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "72",
       "elk.edgeRouting": "ORTHOGONAL",
-      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
     },
     children: rootKids.map(buildElkNode),
     edges: elkEdges,
   };
+}
 
-  const laidOut = await elk.layout(rootGraph);
+export async function runAutoLayout(
+  nodes: ArchNode[],
+  edges: ArchEdge[]
+): Promise<{ nodes: ArchNode[]; edges: ArchEdge[] }> {
+  if (nodes.length === 0) return { nodes, edges };
+
+  let laidOut: ElkNode;
+  try {
+    laidOut = await elk.layout(
+      buildRootGraph(nodes, edges, "INCLUDE_CHILDREN")
+    );
+  } catch (primaryErr) {
+    console.warn(
+      "ELK INCLUDE_CHILDREN failed, falling back to SEPARATE_CHILDREN:",
+      primaryErr
+    );
+    laidOut = await elk.layout(
+      buildRootGraph(nodes, edges, "SEPARATE_CHILDREN")
+    );
+  }
 
   const positionMap = new Map<
     string,
@@ -131,27 +209,35 @@ export async function runAutoLayout(
 
   extractPositions(laidOut);
 
-  const updated = nodes.map((node) => {
-    const pos = positionMap.get(node.id);
-    if (!pos) return node;
+  const updatedNodes = sortNodesParentFirst(
+    nodes.map((node) => {
+      const pos = positionMap.get(node.id);
+      if (!pos) return node;
 
-    if (node.type === "awsGroup") {
+      if (node.type === "awsGroup") {
+        const nextW = Math.max(pos.width ?? 260, 220);
+        const nextH = Math.max(pos.height ?? 180, 150);
+        return {
+          ...node,
+          position: { x: pos.x, y: pos.y },
+          width: nextW,
+          height: nextH,
+          style: {
+            ...node.style,
+            width: nextW,
+            height: nextH,
+          },
+        };
+      }
+
       return {
         ...node,
         position: { x: pos.x, y: pos.y },
-        style: {
-          ...node.style,
-          width: Math.max(pos.width ?? 260, 220),
-          height: Math.max(pos.height ?? 180, 150),
-        },
       };
-    }
+    })
+  );
 
-    return {
-      ...node,
-      position: { x: pos.x, y: pos.y },
-    };
-  });
+  const updatedEdges = optimizeEdgeHandles(updatedNodes, edges);
 
-  return sortNodesParentFirst(updated);
+  return { nodes: updatedNodes, edges: updatedEdges };
 }
