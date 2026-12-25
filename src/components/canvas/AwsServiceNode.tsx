@@ -12,10 +12,10 @@ function AwsServiceNodeComponent({ data, selected }: NodeProps) {
 
   return (
     <div
-      className={`group relative w-[180px] rounded-xl border bg-white px-3 py-2.5 shadow-sm transition-all ${
+      className={`group relative w-[180px] rounded-xl border bg-white px-3 py-2.5 shadow-sm transition-all dark:bg-slate-900 ${
         selected
           ? "border-[#FF9900] ring-2 ring-[#FF9900]/30 shadow-md"
-          : "border-slate-200/90 hover:border-slate-300 hover:shadow-md"
+          : "border-slate-200/90 hover:border-slate-300 hover:shadow-md dark:border-slate-700/90 dark:hover:border-slate-600"
       }`}
     >
       {/* Top category accent bar */}
@@ -37,11 +37,11 @@ function AwsServiceNodeComponent({ data, selected }: NodeProps) {
       <div className="flex items-center gap-2.5 pt-0.5">
         <AwsServiceIcon serviceId={nodeData.serviceId} size={36} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[12.5px] font-semibold leading-tight text-slate-800">
+          <div className="truncate text-[12.5px] font-semibold leading-tight text-slate-800 dark:text-slate-100">
             {nodeData.label}
           </div>
           {nodeData.subtitle && (
-            <div className="mt-0.5 truncate text-[10.5px] leading-tight text-slate-500">
+            <div className="mt-0.5 truncate text-[10.5px] leading-tight text-slate-500 dark:text-slate-400">
               {nodeData.subtitle}
             </div>
           )}

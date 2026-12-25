@@ -1,9 +1,16 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+}
+
+.dark {
+  --background: #020617;
+  --foreground: #f1f5f9;
 }
 
 body {
@@ -24,4 +31,18 @@ body {
 
 .react-flow__edge-path {
   transition: stroke 120ms ease, stroke-width 120ms ease;
+}
+
+/* Dark mode styling for React Flow built-in Controls */
+.dark .react-flow__controls-button {
+  background-color: #0f172a;
+  border-bottom-color: #334155;
+  color: #cbd5e1;
+  fill: #cbd5e1;
+}
+
+.dark .react-flow__controls-button:hover {
+  background-color: #1e293b;
+  color: #ffffff;
+  fill: #ffffff;
 }

@@ -13,13 +13,14 @@ import {
   type NodeTypes,
   type EdgeTypes,
 } from "@xyflow/react";
-import { RotateCcw, Sparkles, Trash2, X } from "lucide-react";
-import { useArchStore } from "@/store/useArchStore";
+import { GitFork, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
+import { useArchStore, type ClipboardPayload } from "@/store/useArchStore";
 import { AwsServiceNode } from "@/components/canvas/AwsServiceNode";
 import { AwsGroupNode } from "@/components/canvas/AwsGroupNode";
 import { ArchEdge } from "@/components/canvas/ArchEdge";
 import { getAwsService } from "@/data/awsCatalog";
 import type { ArchNode, AwsNodeData } from "@/types/architecture";
+import { useTheme } from "@/components/theme/ThemeProvider";
 
 interface ArchitectureCanvasProps {
   onRegisterQuickAdd?: (fn: (serviceId: string) => void) => void;
@@ -30,6 +31,8 @@ export function ArchitectureCanvas({
 }: ArchitectureCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   const {
     projectId,
@@ -47,6 +50,10 @@ export function ArchitectureCanvas({
     pushHistory,
     undo,
     redo,
+    copySelection,
+    pasteClipboard,
+    duplicateSelection,
+    attachLastPasteExternalEdges,
     clearSmartFeedback,
   } = useArchStore();
 
@@ -73,12 +80,13 @@ export function ArchitectureCanvas({
     return () => clearTimeout(timer);
   }, [projectId, isLayouting, fitViewNonce, fitView]);
 
-  // Auto-dismiss smart feedback toast after 4.5s
+  // Auto-dismiss smart feedback toast (longer when an interactive action button is present)
   useEffect(() => {
     if (!smartFeedback) return;
+    const timeoutMs = smartFeedback.actionKind ? 7000 : 4500;
     const timer = setTimeout(() => {
       clearSmartFeedback();
-    }, 4500);
+    }, timeoutMs);
     return () => clearTimeout(timer);
   }, [smartFeedback, clearSmartFeedback]);
 
@@ -106,7 +114,7 @@ export function ArchitectureCanvas({
     onRegisterQuickAdd?.(handleQuickAdd);
   }, [onRegisterQuickAdd, handleQuickAdd]);
 
-  // Keyboard shortcuts for Undo/Redo
+  // Keyboard shortcuts for Undo/Redo & Copy/Paste/Duplicate
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -120,18 +128,64 @@ export function ArchitectureCanvas({
         return;
       }
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const key = e.key.toLowerCase();
+
+      if (key === "z") {
         e.preventDefault();
         if (e.shiftKey) {
           redo();
         } else {
           undo();
         }
+        return;
+      }
+
+      if (key === "c") {
+        const selectedText = window.getSelection()?.toString();
+        if (selectedText && selectedText.trim().length > 0) return;
+        const copied = copySelection();
+        if (copied) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (key === "v") {
+        e.preventDefault();
+        const includeExternalEdges = e.shiftKey;
+        if (navigator.clipboard?.readText) {
+          navigator.clipboard
+            .readText()
+            .then((text) => {
+              try {
+                const parsed = JSON.parse(text) as ClipboardPayload;
+                if (parsed?.kind === "archipilot-clipboard-v1") {
+                  pasteClipboard(parsed, { includeExternalEdges });
+                  return;
+                }
+              } catch {
+                // Not an ArchiPilot payload; fall back to in-app clipboard
+              }
+              pasteClipboard(undefined, { includeExternalEdges });
+            })
+            .catch(() => {
+              pasteClipboard(undefined, { includeExternalEdges });
+            });
+        } else {
+          pasteClipboard(undefined, { includeExternalEdges });
+        }
+        return;
+      }
+
+      if (key === "d") {
+        e.preventDefault();
+        duplicateSelection(e.shiftKey);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [undo, redo]);
+  }, [undo, redo, copySelection, pasteClipboard, duplicateSelection]);
 
   // Find innermost group containing an absolute flow coordinate
   const findContainingGroup = useCallback(
@@ -216,7 +270,10 @@ export function ArchitectureCanvas({
   );
 
   return (
-    <div ref={wrapperRef} className="relative h-full flex-1 bg-[#F8FAFC]">
+    <div
+      ref={wrapperRef}
+      className="relative h-full flex-1 bg-[#F8FAFC] transition-colors dark:bg-slate-950"
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -246,22 +303,23 @@ export function ArchitectureCanvas({
           variant={BackgroundVariant.Dots}
           gap={20}
           size={1.2}
-          color="#CBD5E1"
+          color={isDark ? "#334155" : "#CBD5E1"}
         />
         <Controls
           position="bottom-left"
-          className="!rounded-xl !border !border-slate-200 !bg-white !shadow-sm"
+          className="!rounded-xl !border !border-slate-200 !bg-white !shadow-sm dark:!border-slate-700 dark:!bg-slate-900"
         />
         <MiniMap
           position="bottom-right"
           pannable
           zoomable
+          maskColor={isDark ? "rgba(2, 6, 23, 0.72)" : "rgba(241, 245, 249, 0.7)"}
           nodeColor={(node) => {
-            if (node.type === "awsGroup") return "#E2E8F0";
+            if (node.type === "awsGroup") return isDark ? "#1E293B" : "#E2E8F0";
             const sid = (node.data as AwsNodeData)?.serviceId;
             return sid ? getAwsService(sid).color : "#94A3B8";
           }}
-          className="!rounded-xl !border !border-slate-200 !bg-white/95 !shadow-sm"
+          className="!rounded-xl !border !border-slate-200 !bg-white/95 !shadow-sm dark:!border-slate-700 dark:!bg-slate-900/95"
         />
 
         {/* Smart Add / Remove / Reset Toast Feedback */}
@@ -270,10 +328,10 @@ export function ArchitectureCanvas({
             <div
               className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-md backdrop-blur-xs ${
                 smartFeedback.tone === "added"
-                  ? "border-amber-300 bg-amber-50/95 text-amber-950"
+                  ? "border-amber-300 bg-amber-50/95 text-amber-950 dark:border-amber-500/50 dark:bg-amber-950/90 dark:text-amber-100"
                   : smartFeedback.tone === "removed"
-                    ? "border-slate-300 bg-white/95 text-slate-700"
-                    : "border-sky-300 bg-sky-50/95 text-sky-950"
+                    ? "border-slate-300 bg-white/95 text-slate-700 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"
+                    : "border-sky-300 bg-sky-50/95 text-sky-950 dark:border-sky-500/50 dark:bg-sky-950/90 dark:text-sky-100"
               }`}
             >
               {smartFeedback.tone === "added" && (
@@ -286,6 +344,17 @@ export function ArchitectureCanvas({
                 <RotateCcw className="h-3.5 w-3.5 shrink-0 text-sky-600" />
               )}
               <span>{smartFeedback.message}</span>
+              {smartFeedback.actionKind === "attach_external_edges" &&
+                smartFeedback.actionLabel && (
+                  <button
+                    type="button"
+                    onClick={attachLastPasteExternalEdges}
+                    className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#232F3E] px-2.5 py-0.5 text-[11px] font-bold text-[#FF9900] transition-colors hover:bg-[#1a2430]"
+                  >
+                    <GitFork className="h-3 w-3" />
+                    {smartFeedback.actionLabel}
+                  </button>
+                )}
               <button
                 type="button"
                 onClick={clearSmartFeedback}
@@ -299,17 +368,18 @@ export function ArchitectureCanvas({
 
         {/* Subtle bottom-center legend & tip */}
         <Panel position="bottom-center" className="!mb-3">
-          <div className="flex items-center gap-4 rounded-full border border-slate-200/90 bg-white/95 px-4 py-1.5 text-[11px] text-slate-600 shadow-xs backdrop-blur-xs">
+          <div className="flex items-center gap-4 rounded-full border border-slate-200/90 bg-white/95 px-4 py-1.5 text-[11px] text-slate-600 shadow-xs backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-300">
             <span className="flex items-center gap-1.5">
-              <span className="h-[2px] w-4 bg-slate-600" />
+              <span className="h-[2px] w-4 bg-slate-600 dark:bg-slate-400" />
               동기 호출
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-[2px] w-4 border-t-2 border-dashed border-[#E7157B]" />
               비동기 이벤트
             </span>
-            <span className="hidden text-slate-400 sm:inline">
-              • 노드 점 드래그로 연결 • Delete 삭제 • Cmd/Ctrl+Z 실행취소
+            <span className="hidden text-slate-400 sm:inline dark:text-slate-500">
+              • Cmd/Ctrl+C/V 복사·붙여넣기 • Cmd/Ctrl+D 복제 • Delete 삭제 •
+              Cmd/Ctrl+Z 취소
             </span>
           </div>
         </Panel>

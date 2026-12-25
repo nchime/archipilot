@@ -161,7 +161,7 @@ function pickTargetContainer(
   }
 }
 
-function expandAncestorGroups(
+export function expandAncestorGroups(
   nodes: ArchNode[],
   childId: string
 ): ArchNode[] {

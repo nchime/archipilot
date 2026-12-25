@@ -27,8 +27,11 @@ import type {
   SavedProject,
 } from "@/types/architecture";
 import { AwsServiceIcon } from "@/components/icons/AwsServiceIcon";
+import { ThemeToggleButton, useTheme } from "@/components/theme/ThemeProvider";
 
 function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const { viewBox, rects, lines } = useMemo(() => {
     const nodeMap = new Map<string, ArchNode>(
       preset.nodes.map((n) => [n.id, n])
@@ -105,7 +108,7 @@ function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
   }, [preset]);
 
   return (
-    <div className="relative h-44 w-full overflow-hidden rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-2">
+    <div className="relative h-44 w-full overflow-hidden rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-2 dark:border-slate-800 dark:bg-slate-950/90">
       <svg
         viewBox={viewBox}
         className="h-full w-full"
@@ -125,11 +128,11 @@ function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
                 width={r.w}
                 height={r.h}
                 rx={20}
-                fill="#ffffff"
-                fillOpacity={0.75}
+                fill={isDark ? "#0F172A" : "#ffffff"}
+                fillOpacity={isDark ? 0.78 : 0.75}
                 stroke={svc.color}
                 strokeWidth={8}
-                strokeOpacity={0.55}
+                strokeOpacity={isDark ? 0.72 : 0.55}
                 strokeDasharray={
                   d.groupKind === "az" || d.groupKind === "asg"
                     ? "18 12"
@@ -147,10 +150,10 @@ function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
             y1={l.y1}
             x2={l.x2}
             y2={l.y2}
-            stroke={l.isAsync ? "#E7157B" : "#64748B"}
+            stroke={l.isAsync ? "#E7157B" : isDark ? "#94A3B8" : "#64748B"}
             strokeWidth={6}
             strokeDasharray={l.isAsync ? "14 10" : undefined}
-            strokeOpacity={0.7}
+            strokeOpacity={0.75}
           />
         ))}
 
@@ -168,8 +171,8 @@ function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
                   width={r.w}
                   height={r.h}
                   rx={16}
-                  fill="#ffffff"
-                  stroke="#CBD5E1"
+                  fill={isDark ? "#1E293B" : "#ffffff"}
+                  stroke={isDark ? "#334155" : "#CBD5E1"}
                   strokeWidth={6}
                 />
                 <rect
@@ -186,7 +189,7 @@ function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
                   width={84}
                   height={11}
                   rx={5}
-                  fill="#334155"
+                  fill={isDark ? "#E2E8F0" : "#334155"}
                   fillOpacity={0.85}
                 />
                 <rect
@@ -195,7 +198,7 @@ function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
                   width={56}
                   height={9}
                   rx={4}
-                  fill="#94A3B8"
+                  fill={isDark ? "#94A3B8" : "#94A3B8"}
                   fillOpacity={0.75}
                 />
               </g>
@@ -266,9 +269,9 @@ export function PresetGallery() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#232F3E] text-white">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#232F3E] text-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF9900] text-[#232F3E] shadow-xs">
@@ -313,26 +316,28 @@ export function PresetGallery() {
               <Plus className="h-4 w-4" />
               빈 캔버스 시작
             </button>
+            <div className="mx-0.5 h-5 w-px bg-white/15" />
+            <ThemeToggleButton className="rounded-xl py-2" />
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Compact Hero & Filter Bar */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 border border-amber-200/70">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300">
                 <Sparkles className="h-3.5 w-3.5 text-[#FF9900]" />
                 실무에서 가장 자주 쓰는 AWS 아키텍처 패턴 {ARCHITECTURE_PRESETS.length}종
               </div>
-              <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50">
                 서비스에 맞는 AWS 구성도 초안을 선택하고 바로 수정하세요
               </h1>
-              <p className="mt-1.5 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
                 원하는 아키텍처 프리셋을 클릭하면 편집 캔버스가 열립니다. AWS
                 서비스를 자유롭게 추가·수정하고{" "}
-                <span className="font-semibold text-slate-800">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">
                   PNG, SVG, PDF 리포트, draw.io, Mermaid
                 </span>
                 로 즉시 다운로드할 수 있습니다.
@@ -346,13 +351,13 @@ export function PresetGallery() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="ECS, 서버리스, Bedrock, RAG, MVP 검색..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#FF9900] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#FF9900] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
               />
             </div>
           </div>
 
           {/* Category Filter Pills */}
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
             {PRESET_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
@@ -360,8 +365,8 @@ export function PresetGallery() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   selectedCategory === cat.id
-                    ? "bg-[#232F3E] text-white shadow-xs"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+                    ? "bg-[#232F3E] text-white shadow-xs dark:bg-[#FF9900] dark:text-[#232F3E]"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
                 }`}
               >
                 {cat.label}
@@ -376,11 +381,11 @@ export function PresetGallery() {
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FolderOpen className="h-4 w-4 text-[#FF9900]" />
-                <h2 className="text-sm font-bold text-slate-800">
+                <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
                   내 저장된 아키텍처 ({savedProjects.length})
                 </h2>
               </div>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-400 dark:text-slate-500">
                 브라우저 로컬 저장소에 보관됩니다
               </span>
             </div>
@@ -389,28 +394,28 @@ export function PresetGallery() {
               {savedProjects.map((proj) => (
                 <div
                   key={proj.id}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-[#FF9900] hover:shadow-md"
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-[#FF9900] hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="truncate text-sm font-bold text-slate-900">
+                      <h3 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                         {proj.name}
                       </h3>
                       <button
                         type="button"
                         onClick={() => deleteSavedProject(proj.id)}
                         title="삭제"
-                        className="rounded-md p-1 text-slate-400 opacity-0 transition-opacity hover:bg-red-50 hover:text-red-600 group-hover:opacity-100"
+                        className="rounded-md p-1 text-slate-400 opacity-0 transition-opacity hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 dark:hover:bg-red-950/50 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
                       {proj.description || "커스텀 편집된 AWS 아키텍처"}
                     </p>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5">
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
                     <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                       <Clock className="h-3 w-3" />
                       {new Date(proj.updatedAt).toLocaleDateString("ko-KR")}
@@ -418,7 +423,7 @@ export function PresetGallery() {
                     <button
                       type="button"
                       onClick={() => loadSavedProject(proj)}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#232F3E] hover:text-[#FF9900]"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#232F3E] hover:text-[#FF9900] dark:text-slate-200 dark:hover:text-[#FF9900]"
                     >
                       열기
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -434,16 +439,16 @@ export function PresetGallery() {
         <section className="mt-8">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#232F3E]" />
-              <h2 className="text-sm font-bold text-slate-800">
+              <Layers className="h-4 w-4 text-[#232F3E] dark:text-[#FF9900]" />
+              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
                 AWS 아키텍처 템플릿 ({filteredPresets.length})
               </h2>
             </div>
           </div>
 
           {filteredPresets.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
-              <p className="text-sm font-medium text-slate-600">
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center dark:border-slate-700 dark:bg-slate-900">
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                 검색 조건에 맞는 AWS 아키텍처 프리셋이 없습니다.
               </p>
               <button
@@ -452,7 +457,7 @@ export function PresetGallery() {
                   setSearch("");
                   setSelectedCategory("all");
                 }}
-                className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-[#FF9900] dark:text-[#232F3E]"
               >
                 전체 프리셋 보기
               </button>
@@ -463,7 +468,7 @@ export function PresetGallery() {
                 <article
                   key={preset.id}
                   onClick={() => loadPreset(preset)}
-                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#FF9900] hover:shadow-lg"
+                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#FF9900] hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#FF9900]"
                 >
                   <div>
                     {/* Visual Mini Schematic */}
@@ -474,30 +479,30 @@ export function PresetGallery() {
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           preset.difficulty === "초급"
-                            ? "bg-emerald-50 text-emerald-700"
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
                             : preset.difficulty === "중급"
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-violet-50 text-violet-700"
+                              ? "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                              : "bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300"
                         }`}
                       >
                         난이도 {preset.difficulty}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {preset.estimatedCost}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                         {preset.scaleLabel}
                       </span>
                     </div>
 
                     {/* Title & Tagline */}
-                    <h3 className="mt-2.5 text-base font-extrabold tracking-tight text-slate-900 group-hover:text-[#D97706]">
+                    <h3 className="mt-2.5 text-base font-extrabold tracking-tight text-slate-900 group-hover:text-[#D97706] dark:text-slate-50 dark:group-hover:text-[#FF9900]">
                       {preset.name}
                     </h3>
-                    <p className="mt-1 text-xs font-medium text-slate-600">
+                    <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                       {preset.tagline}
                     </p>
-                    <p className="mt-2 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500">
+                    <p className="mt-2 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
                       {preset.description}
                     </p>
 
@@ -508,7 +513,7 @@ export function PresetGallery() {
                         return (
                           <span
                             key={sid}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-700"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                           >
                             <AwsServiceIcon serviceId={sid} size={14} bare />
                             {svc.shortName}
@@ -519,8 +524,8 @@ export function PresetGallery() {
                   </div>
 
                   {/* Footer CTA */}
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
-                    <span className="text-[11px] text-slate-400">
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
                       서비스{" "}
                       {
                         preset.nodes.filter((n) => n.type === "awsService")
@@ -528,7 +533,7 @@ export function PresetGallery() {
                       }
                       개 · 연결 {preset.edges.length}개
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#232F3E] px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-[#FF9900] group-hover:text-[#232F3E]">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#232F3E] px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-[#FF9900] group-hover:text-[#232F3E] dark:bg-slate-800 dark:text-slate-100">
                       이 구성으로 편집
                       <ArrowRight className="h-3.5 w-3.5" />
                     </span>

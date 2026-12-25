@@ -183,10 +183,17 @@ export async function exportToPng(
   projectName: string,
   opts: { pixelRatio?: number; transparent?: boolean } = {}
 ) {
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark");
   const { dataUrl } = await captureCanvasImage(nodes, {
     format: "png",
     pixelRatio: opts.pixelRatio ?? 2,
-    backgroundColor: opts.transparent ? "transparent" : "#ffffff",
+    backgroundColor: opts.transparent
+      ? "transparent"
+      : isDark
+        ? "#020617"
+        : "#ffffff",
   });
   triggerDownload(dataUrl, `${slugifyFilename(projectName)}.png`);
 }
@@ -196,9 +203,16 @@ export async function exportToSvg(
   projectName: string,
   opts: { transparent?: boolean } = {}
 ) {
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark");
   const { dataUrl } = await captureCanvasImage(nodes, {
     format: "svg",
-    backgroundColor: opts.transparent ? "transparent" : "#ffffff",
+    backgroundColor: opts.transparent
+      ? "transparent"
+      : isDark
+        ? "#020617"
+        : "#ffffff",
   });
   triggerDownload(dataUrl, `${slugifyFilename(projectName)}.svg`);
 }
@@ -250,10 +264,13 @@ export async function exportToPdf(
     includeReportPage: boolean;
   }
 ) {
+  const isDark =
+    typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark");
   const diagram = await captureCanvasImage(nodes, {
     format: "png",
     pixelRatio: 2,
-    backgroundColor: "#ffffff",
+    backgroundColor: isDark ? "#020617" : "#ffffff",
   });
 
   const pdf = new jsPDF({

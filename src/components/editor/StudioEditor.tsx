@@ -19,6 +19,7 @@ import { AwsPaletteSidebar } from "@/components/editor/AwsPaletteSidebar";
 import { ArchitectureCanvas } from "@/components/canvas/ArchitectureCanvas";
 import { InspectorPanel } from "@/components/editor/InspectorPanel";
 import { ExportModal } from "@/components/editor/ExportModal";
+import { ThemeToggleButton } from "@/components/theme/ThemeProvider";
 import type { SavedProject } from "@/types/architecture";
 
 export function StudioEditor() {
@@ -80,9 +81,9 @@ export function StudioEditor() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       {/* Top Studio Header */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-[#232F3E] px-4 text-white shadow-xs">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-[#232F3E] px-4 text-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -205,6 +206,10 @@ export function StudioEditor() {
             <Download className="h-3.5 w-3.5" />
             내보내기
           </button>
+
+          <div className="mx-0.5 h-5 w-px bg-white/15" />
+
+          <ThemeToggleButton />
         </div>
       </header>
 
@@ -226,25 +231,25 @@ export function StudioEditor() {
           onClick={() => setResetConfirmOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#D97706]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] dark:bg-amber-950/60 dark:text-[#FF9900]">
                 <RotateCcw className="h-4.5 w-4.5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   초기 상태로 되돌릴까요?
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                   {presetId
                     ? "수정하거나 추가한 노드와 연결선을 모두 되돌리고, 선택한 AWS 프리셋의 원본 초기 상태로 복원합니다."
                     : "현재 편집 내용을 모두 되돌리고, 이 프로젝트를 처음 열었던 초기 상태로 복원합니다."}
                 </p>
-                <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500">
+                <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                   실수로 초기화해도{" "}
-                  <span className="font-semibold text-slate-700">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
                     Cmd/Ctrl + Z
                   </span>
                   로 초기화 직전 상태로 바로 복구할 수 있습니다.
@@ -256,7 +261,7 @@ export function StudioEditor() {
               <button
                 type="button"
                 onClick={() => setResetConfirmOpen(false)}
-                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 취소
               </button>
@@ -266,9 +271,9 @@ export function StudioEditor() {
                   resetToInitial();
                   setResetConfirmOpen(false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#232F3E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1a2430]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#232F3E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1a2430] dark:bg-[#FF9900] dark:text-[#232F3E] dark:hover:bg-[#ffad33]"
               >
-                <RotateCcw className="h-3.5 w-3.5 text-[#FF9900]" />
+                <RotateCcw className="h-3.5 w-3.5 text-[#FF9900] dark:text-[#232F3E]" />
                 초기화 실행
               </button>
             </div>

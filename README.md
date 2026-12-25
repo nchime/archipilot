@@ -90,6 +90,9 @@ npm run start
 ### 주요 단축키 및 조작
 | 동작 | 방법 |
 | :--- | :--- |
+| 리소스·그룹 복사 / 붙여넣기 (노드만) | `Cmd + C` / `Cmd + V` (macOS) · `Ctrl + C` / `Ctrl + V` (Windows) |
+| 원본 입·출력 연결선 포함 붙여넣기 | `Cmd + Shift + V` (macOS) / `Ctrl + Shift + V` (Windows) |
+| 선택한 리소스 즉시 복제 / 연결 포함 복제 | `Cmd + D` / `Cmd + Shift + D` (Windows: `Ctrl`) |
 | 실행 취소 (Undo) | `Cmd + Z` (macOS) / `Ctrl + Z` (Windows) |
 | 다시 실행 (Redo) | `Cmd + Shift + Z` / `Ctrl + Shift + Z` |
 | 선택한 노드·연결선 삭제 | `Delete` 또는 `Backspace` |

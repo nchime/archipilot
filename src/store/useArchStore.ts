@@ -25,6 +25,7 @@ import { SMART_ADDON_MAP } from "@/data/smartAddons";
 import { runAutoLayout, sortNodesParentFirst } from "@/lib/layout";
 import {
   applySmartAddonToGraph,
+  expandAncestorGroups,
   removeLatestServiceFromGraph,
 } from "@/lib/smartAdd";
 
@@ -35,10 +36,25 @@ interface Snapshot {
   edges: ArchEdge[];
 }
 
+export interface ClipboardPayload {
+  kind: "archipilot-clipboard-v1";
+  copyId: string;
+  nodes: ArchNode[];
+  edges: ArchEdge[];
+  externalEdges?: ArchEdge[];
+}
+
 export interface SmartFeedback {
   id: number;
   message: string;
   tone: "added" | "removed" | "reset";
+  actionLabel?: string;
+  actionKind?: "attach_external_edges";
+}
+
+interface LastPasteLinks {
+  idMap: Record<string, string>;
+  externalEdges: ArchEdge[];
 }
 
 interface ArchState {
@@ -65,6 +81,11 @@ interface ArchState {
   future: Snapshot[];
   fitViewNonce: number;
   smartFeedback: SmartFeedback | null;
+
+  // Clipboard
+  clipboard: ClipboardPayload | null;
+  pasteCount: number;
+  lastPasteLinks: LastPasteLinks | null;
 
   // Saved library
   savedProjects: SavedProject[];
@@ -105,8 +126,16 @@ interface ArchState {
     patch: Partial<AwsNodeData & AwsGroupData>
   ) => void;
   reparentNode: (nodeId: string, newParentId: string | null) => void;
-  duplicateNode: (nodeId: string) => void;
+  duplicateNode: (nodeId: string, includeExternalEdges?: boolean) => void;
   deleteNode: (nodeId: string) => void;
+
+  copySelection: () => ClipboardPayload | null;
+  pasteClipboard: (
+    external?: ClipboardPayload | null,
+    options?: { includeExternalEdges?: boolean }
+  ) => void;
+  duplicateSelection: (includeExternalEdges?: boolean) => void;
+  attachLastPasteExternalEdges: () => void;
 
   updateEdgeData: (edgeId: string, patch: Partial<ArchEdgeData>) => void;
   reverseEdge: (edgeId: string) => void;
@@ -153,6 +182,83 @@ function createId(prefix: string): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function buildClipboardPayload(
+  nodes: ArchNode[],
+  edges: ArchEdge[],
+  seedIds: string[]
+): ClipboardPayload {
+  const selectedIds = new Set<string>(seedIds);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const n of nodes) {
+      if (n.parentId && selectedIds.has(n.parentId) && !selectedIds.has(n.id)) {
+        selectedIds.add(n.id);
+        added = true;
+      }
+    }
+  }
+
+  const copiedNodes = sortNodesParentFirst(
+    JSON.parse(JSON.stringify(nodes.filter((n) => selectedIds.has(n.id))))
+  );
+  const internalEdges: ArchEdge[] = JSON.parse(
+    JSON.stringify(
+      edges.filter((e) => selectedIds.has(e.source) && selectedIds.has(e.target))
+    )
+  );
+  const externalEdges: ArchEdge[] = JSON.parse(
+    JSON.stringify(
+      edges.filter(
+        (e) => selectedIds.has(e.source) !== selectedIds.has(e.target)
+      )
+    )
+  );
+
+  return {
+    kind: "archipilot-clipboard-v1",
+    copyId: createId("clip"),
+    nodes: copiedNodes,
+    edges: internalEdges,
+    externalEdges,
+  };
+}
+
+function buildClonedExternalEdges(
+  externalEdges: ArchEdge[],
+  idMap: Record<string, string>,
+  allNodes: ArchNode[],
+  existingEdges: ArchEdge[]
+): ArchEdge[] {
+  const nodeIds = new Set(allNodes.map((n) => n.id));
+  const existingKeys = new Set(
+    existingEdges.map(
+      (e) => `${e.source}->${e.target}:${e.data?.label ?? ""}`
+    )
+  );
+  const result: ArchEdge[] = [];
+
+  for (const orig of externalEdges) {
+    const newSource = idMap[orig.source] ?? orig.source;
+    const newTarget = idMap[orig.target] ?? orig.target;
+    if (!nodeIds.has(newSource) || !nodeIds.has(newTarget)) continue;
+
+    const key = `${newSource}->${newTarget}:${orig.data?.label ?? ""}`;
+    if (existingKeys.has(key)) continue;
+    existingKeys.add(key);
+
+    result.push({
+      ...JSON.parse(JSON.stringify(orig)),
+      id: createId("e"),
+      source: newSource,
+      target: newTarget,
+      selected: false,
+    });
+  }
+
+  return result;
+}
+
 export const useArchStore = create<ArchState>((set, get) => ({
   view: "gallery",
   projectId: createId("proj"),
@@ -172,6 +278,10 @@ export const useArchStore = create<ArchState>((set, get) => ({
   future: [],
   fitViewNonce: 0,
   smartFeedback: null,
+
+  clipboard: null,
+  pasteCount: 0,
+  lastPasteLinks: null,
 
   savedProjects: [],
   isLayouting: false,
@@ -610,29 +720,232 @@ export const useArchStore = create<ArchState>((set, get) => ({
     set({ nodes: sortNodesParentFirst(updated) });
   },
 
-  duplicateNode: (nodeId) => {
-    const { nodes } = get();
-    const orig = nodes.find((n) => n.id === nodeId);
-    if (!orig) return;
-    get().pushHistory();
-    const newId = createId(orig.type === "awsGroup" ? "grp" : "svc");
-    const copy: ArchNode = {
-      ...JSON.parse(JSON.stringify(orig)),
-      id: newId,
-      position: {
-        x: orig.position.x + 36,
-        y: orig.position.y + 36,
+  duplicateNode: (nodeId, includeExternalEdges = false) => {
+    const { nodes, edges } = get();
+    if (!nodes.some((n) => n.id === nodeId)) return;
+
+    const payload = buildClipboardPayload(nodes, edges, [nodeId]);
+    set({ clipboard: payload, pasteCount: 0 });
+    get().pasteClipboard(payload, { includeExternalEdges });
+  },
+
+  copySelection: () => {
+    const { nodes, edges, selectedNodeId } = get();
+    const initialSelected = nodes.filter((n) => n.selected);
+    const seedIds =
+      initialSelected.length > 0
+        ? initialSelected.map((n) => n.id)
+        : selectedNodeId && nodes.some((n) => n.id === selectedNodeId)
+          ? [selectedNodeId]
+          : [];
+
+    if (seedIds.length === 0) return null;
+
+    const payload = buildClipboardPayload(nodes, edges, seedIds);
+
+    // Best-effort sync to system clipboard for cross-tab/cross-preset paste
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(JSON.stringify(payload)).catch(() => {
+        // Ignore browser permission errors; in-app clipboard still works
+      });
+    }
+
+    const extCount = payload.externalEdges?.length ?? 0;
+    const baseName =
+      payload.nodes.length === 1
+        ? `${(payload.nodes[0].data as AwsNodeData | AwsGroupData).label}`
+        : `${payload.nodes.length}개 리소스`;
+
+    const hint =
+      extCount > 0
+        ? "Cmd/Ctrl+V 붙여넣기 · Shift+V 연결 포함"
+        : "Cmd/Ctrl+V로 붙여넣기";
+
+    set({
+      clipboard: payload,
+      pasteCount: 0,
+      lastPasteLinks: null,
+      smartFeedback: {
+        id: Date.now(),
+        message: `${baseName} 복사됨 (${hint})`,
+        tone: "reset",
       },
-      selected: true,
-    };
-    set((state) => ({
-      nodes: sortNodesParentFirst([
-        ...state.nodes.map((n) => ({ ...n, selected: false })),
-        copy,
-      ]),
-      selectedNodeId: newId,
+    });
+
+    return payload;
+  },
+
+  pasteClipboard: (external, options) => {
+    const state = get();
+    const includeExternalEdges = Boolean(options?.includeExternalEdges);
+    const source =
+      external &&
+      external.kind === "archipilot-clipboard-v1" &&
+      Array.isArray(external.nodes) &&
+      external.nodes.length > 0
+        ? external
+        : state.clipboard;
+
+    if (!source || source.nodes.length === 0) return;
+
+    const existingIds = new Set(state.nodes.map((n) => n.id));
+    const isSameClipboard =
+      !external ||
+      (state.clipboard !== null &&
+        external.copyId === state.clipboard.copyId);
+    const step = isSameClipboard ? state.pasteCount + 1 : 1;
+    const offset = 36 * step;
+
+    const idMap: Record<string, string> = {};
+    for (const orig of source.nodes) {
+      idMap[orig.id] = createId(orig.type === "awsGroup" ? "grp" : "svc");
+    }
+
+    const pastedTopLevelIds: string[] = [];
+    const newNodes: ArchNode[] = source.nodes.map((orig) => {
+      const cloned: ArchNode = JSON.parse(JSON.stringify(orig));
+      const newId = idMap[orig.id];
+      cloned.id = newId;
+      cloned.selected = true;
+
+      if (orig.parentId && idMap[orig.parentId]) {
+        // Child of a copied group: keep exact relative offset inside the cloned group
+        cloned.parentId = idMap[orig.parentId];
+      } else if (orig.parentId && existingIds.has(orig.parentId)) {
+        // Same-diagram paste inside an existing Subnet/VPC
+        cloned.parentId = orig.parentId;
+        cloned.position = {
+          x: Math.round(orig.position.x + offset),
+          y: Math.round(orig.position.y + offset),
+        };
+        pastedTopLevelIds.push(newId);
+      } else {
+        // Top-level paste (or cross-preset paste where old parentId does not exist)
+        delete cloned.parentId;
+        cloned.position = {
+          x: Math.round(orig.position.x + offset),
+          y: Math.round(orig.position.y + offset),
+        };
+        pastedTopLevelIds.push(newId);
+      }
+
+      return cloned;
+    });
+
+    const newInternalEdges: ArchEdge[] = source.edges
+      .filter((e) => Boolean(idMap[e.source]) && Boolean(idMap[e.target]))
+      .map((orig) => ({
+        ...JSON.parse(JSON.stringify(orig)),
+        id: createId("e"),
+        source: idMap[orig.source],
+        target: idMap[orig.target],
+        selected: false,
+      }));
+
+    state.pushHistory();
+
+    let mergedNodes: ArchNode[] = [
+      ...state.nodes.map((n) => ({ ...n, selected: false })),
+      ...newNodes,
+    ];
+
+    // Expand ancestor Subnet/VPC containers if any pasted node overflows them
+    for (const pastedId of pastedTopLevelIds) {
+      const pastedNode = mergedNodes.find((n) => n.id === pastedId);
+      if (pastedNode?.parentId) {
+        mergedNodes = expandAncestorGroups(mergedNodes, pastedId);
+      }
+    }
+
+    mergedNodes = sortNodesParentFirst(mergedNodes);
+
+    const baseEdges = [...state.edges, ...newInternalEdges];
+    const sourceExternalEdges = source.externalEdges ?? [];
+    const eligibleExternalEdges = buildClonedExternalEdges(
+      sourceExternalEdges,
+      idMap,
+      mergedNodes,
+      baseEdges
+    );
+
+    const finalEdges = includeExternalEdges
+      ? [...baseEdges, ...eligibleExternalEdges]
+      : baseEdges;
+
+    const firstId = pastedTopLevelIds[0] ?? newNodes[0]?.id ?? null;
+    const subject =
+      newNodes.length === 1
+        ? (newNodes[0].data as AwsNodeData | AwsGroupData).label
+        : `${newNodes.length}개 리소스`;
+
+    const feedback: SmartFeedback =
+      includeExternalEdges && eligibleExternalEdges.length > 0
+        ? {
+            id: Date.now(),
+            message: `${subject} 붙여넣기 완료 (입·출력 연결선 ${eligibleExternalEdges.length}개 포함)`,
+            tone: "added",
+          }
+        : !includeExternalEdges && eligibleExternalEdges.length > 0
+          ? {
+              id: Date.now(),
+              message: `${subject} 붙여넣기 완료`,
+              tone: "added",
+              actionLabel: `연결선 복제 (+${eligibleExternalEdges.length})`,
+              actionKind: "attach_external_edges",
+            }
+          : {
+              id: Date.now(),
+              message: `${subject} 붙여넣기 완료`,
+              tone: "added",
+            };
+
+    set({
+      nodes: mergedNodes,
+      edges: finalEdges,
+      selectedNodeId: firstId,
       selectedEdgeId: null,
-    }));
+      clipboard: source,
+      pasteCount: step,
+      lastPasteLinks:
+        !includeExternalEdges && eligibleExternalEdges.length > 0
+          ? { idMap, externalEdges: sourceExternalEdges }
+          : null,
+      smartFeedback: feedback,
+    });
+  },
+
+  duplicateSelection: (includeExternalEdges = false) => {
+    const payload = get().copySelection();
+    if (!payload) return;
+    get().pasteClipboard(payload, { includeExternalEdges });
+  },
+
+  attachLastPasteExternalEdges: () => {
+    const { lastPasteLinks, nodes, edges } = get();
+    if (!lastPasteLinks) return;
+
+    const cloned = buildClonedExternalEdges(
+      lastPasteLinks.externalEdges,
+      lastPasteLinks.idMap,
+      nodes,
+      edges
+    );
+
+    if (cloned.length === 0) {
+      set({ lastPasteLinks: null, smartFeedback: null });
+      return;
+    }
+
+    get().pushHistory();
+    set({
+      edges: [...edges, ...cloned],
+      lastPasteLinks: null,
+      smartFeedback: {
+        id: Date.now(),
+        message: `원본 입·출력 연결선 ${cloned.length}개가 복제되었습니다.`,
+        tone: "added",
+      },
+    });
   },
 
   deleteNode: (nodeId) => {
