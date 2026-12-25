@@ -324,7 +324,7 @@ export function PresetGallery() {
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 border border-amber-200/70">
                 <Sparkles className="h-3.5 w-3.5 text-[#FF9900]" />
-                실무에서 가장 자주 쓰는 AWS 아키텍처 패턴 8종
+                실무에서 가장 자주 쓰는 AWS 아키텍처 패턴 {ARCHITECTURE_PRESETS.length}종
               </div>
               <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                 서비스에 맞는 AWS 구성도 초안을 선택하고 바로 수정하세요

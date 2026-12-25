@@ -103,6 +103,115 @@ function archEdge(
 }
 
 export const ARCHITECTURE_PRESETS: ArchitecturePreset[] = [
+  // 0. AWS Beginner Basic Web Server (EC2 + RDS)
+  {
+    id: "aws-basic-ec2-rds",
+    name: "AWS 입문 기본 웹 구성 (EC2 + RDS)",
+    englishName: "Basic Web Server (EC2 + RDS)",
+    category: "mvp",
+    tagline:
+      "AWS 초보자 추천 — 가장 익숙한 단일 서버(EC2)와 관리형 DB(RDS) 기본 구조",
+    description:
+      "VPC 안에 Public Subnet(EC2 웹·API 서버)과 Private Subnet(RDS 데이터베이스)을 분리 배치하고, 정적 파일은 S3, 모니터링은 CloudWatch로 연결한 AWS 입문용 표준 베이직 템플릿입니다.",
+    difficulty: "초급",
+    estimatedCost: "$15 ~ $55 / 월 (프리티어 활용 가능)",
+    scaleLabel: "입문 / 개인·소규모 웹 서비스",
+    highlights: [
+      "전통적인 리눅스 서버 구조와 동일해 AWS 초보자도 가장 쉽게 이해·구축 가능",
+      "EC2(Public)와 RDS(Private) 서브넷 분리로 DB 외부 노출을 차단하는 기본 보안 준수",
+      "프리티어(t3.micro / db.t4g.micro)로 초기 학습·사이드 프로젝트 비용 최소화",
+    ],
+    tradeoffs: [
+      "단일 EC2 장애 시 서비스 중단 발생 — 트래픽 증가 시 ALB + Auto Scaling 확장 권장",
+      "OS 보안 패치·웹서버(Nginx)·SSL 인증서 등 기본 서버 관리를 직접 수행 필요",
+    ],
+    recommendedFor: [
+      "AWS를 처음 시작하는 개발자·학생, 포트폴리오 및 소규모 사내 웹 서비스",
+      "EC2 + RDS로 단순하게 시작한 뒤 Redis·CloudFront·WAF 등을 하나씩 확장하려는 팀",
+    ],
+    keyServices: [
+      "aws.route53",
+      "aws.ec2",
+      "aws.rds",
+      "aws.s3",
+      "aws.cloudwatch",
+    ],
+    nodes: [
+      svcNode("users", "ext.users", "Users / Client", 20, 195, {
+        subtitle: "Web / Mobile",
+        description: "브라우저 또는 모바일 앱에서 접속하는 최종 사용자",
+      }),
+      svcNode("r53", "aws.route53", "Route 53", 230, 195, {
+        subtitle: "도메인 DNS 연결",
+        description: "도메인 이름을 EC2 서버의 탄력적 IP(EIP)로 연결",
+      }),
+      grpNode("vpc", "vpc", "Basic VPC", 450, 40, 620, 390, {
+        subtitle: "10.0.0.0/16 · ap-northeast-2",
+        description: "EC2와 RDS를 네트워크 수준에서 분리 배치하는 기본 VPC",
+      }),
+      grpNode("pub", "public_subnet", "Public Subnet", 28, 56, 260, 306, {
+        parentId: "vpc",
+        subtitle: "10.0.1.0/24 · 웹/앱 서버",
+        description: "인터넷 게이트웨이(IGW)를 통해 외부 접속이 허용된 서브넷",
+      }),
+      grpNode("priv", "private_subnet", "Private Subnet", 324, 56, 268, 306, {
+        parentId: "vpc",
+        subtitle: "10.0.10.0/24 · DB 전용",
+        description: "외부 인터넷 직접 접근이 차단된 데이터베이스 전용 보안 서브넷",
+      }),
+      svcNode("ec2", "aws.ec2", "Amazon EC2", 40, 110, {
+        parentId: "pub",
+        subtitle: "t3.micro · Web + API",
+        badge: "Basic Server",
+        description:
+          "Nginx + Node.js / Spring / Django 등을 단일 서버에서 실행 (Elastic IP 연결)",
+      }),
+      svcNode("rds", "aws.rds", "Amazon RDS", 44, 110, {
+        parentId: "priv",
+        subtitle: "PostgreSQL / MySQL · Single-AZ",
+        badge: "Database",
+        description:
+          "자동 백업과 패치를 제공하는 관리형 관계형 데이터베이스 (EC2 보안 그룹에서만 허용)",
+      }),
+      svcNode("s3", "aws.s3", "Amazon S3", 480, 468, {
+        subtitle: "이미지 · 업로드 파일",
+        description: "EC2 디스크 대신 사용자 업로드 파일 및 백업을 안전하게 저장",
+      }),
+      svcNode("cw", "aws.cloudwatch", "CloudWatch", 760, 468, {
+        subtitle: "서버 로그 · 비용 알람",
+        description: "EC2 CPU/메모리 모니터링 및 프리티어 초과 방지 비용 알람",
+      }),
+    ],
+    edges: [
+      archEdge("e1", "users", "r53", {
+        label: "DNS",
+        sourceHandle: "right",
+        targetHandle: "left",
+      }),
+      archEdge("e2", "r53", "ec2", {
+        label: "HTTP / HTTPS",
+        sourceHandle: "right",
+        targetHandle: "left",
+      }),
+      archEdge("e3", "ec2", "rds", {
+        label: "SQL (3306/5432)",
+        sourceHandle: "right",
+        targetHandle: "left",
+      }),
+      archEdge("e4", "ec2", "s3", {
+        label: "Upload / Read",
+        sourceHandle: "bottom",
+        targetHandle: "top",
+      }),
+      archEdge("e5", "ec2", "cw", {
+        label: "Logs / Metrics",
+        flowType: "async",
+        sourceHandle: "bottom",
+        targetHandle: "top",
+      }),
+    ],
+  },
+
   // 1. Standard 3-Tier Web Application
   {
     id: "aws-3tier-web-ecs",

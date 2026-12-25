@@ -8,7 +8,7 @@
 
 초기 서비스 기획이나 인프라 설계 단계에서 백지(Blank Canvas) 상태로 AWS 구성도를 처음부터 그리는 번거로움을 줄이기 위해 만들었습니다.
 
-- **프리셋 기반 빠른 시작**: 실무에서 가장 자주 쓰이는 AWS 아키텍처 패턴 8종(3-Tier 웹, 서버리스, MSA, 생성형 AI/RAG, 스타트업 MVP 등)을 미리 제공하고, 미니 구조도·난이도·개략 월 비용을 비교해 바로 선택할 수 있습니다.
+- **프리셋 기반 빠른 시작**: 실무에서 가장 자주 쓰이는 AWS 아키텍처 패턴 9종(입문용 EC2+RDS Basic, 3-Tier 웹, 서버리스, MSA, 생성형 AI/RAG, 스타트업 MVP 등)을 미리 제공하고, 미니 구조도·난이도·개략 월 비용을 비교해 바로 선택할 수 있습니다.
 - **스마트 리소스 자동 반영 (Auto-Wiring)**: `ElastiCache (Redis)`, `RDS/Aurora`, `S3`, `WAF`, `Cognito`, `SQS`, `Bedrock` 등 자주 추가하는 리소스를 선택하면 알맞은 네트워크 영역(Private/Public Subnet, VPC 외부 Managed/Edge 영역)에 자동 배치하고, 기존 컴퓨팅·엣지 노드와 연결선까지 한 번에 구성합니다.
 - **자유로운 시각 편집 & 실무 내보내기**: 웹 캔버스에서 노드·그룹·연결선을 직접 수정한 뒤 발표용 이미지(PNG/SVG), 한글 컴포넌트 명세표가 포함된 PDF 리포트, diagrams.net에서 바로 열어 추가 편집 가능한 `.drawio` 파일 등으로 내려받을 수 있습니다.
 
@@ -16,9 +16,10 @@
 
 ## 2. 주요 기능
 
-### AWS 아키텍처 프리셋 8종
+### AWS 아키텍처 프리셋 9종
 | 프리셋 | 핵심 구성 | 추천 용도 |
 | :--- | :--- | :--- |
+| **AWS 입문 기본 웹 구성 (EC2 + RDS)** | Route 53, VPC(Public/Private Subnet), EC2, RDS, S3, CloudWatch | AWS 초보자·개인/소규모 웹 기본 구성 |
 | **표준 3-Tier 웹 애플리케이션** | CloudFront, WAF, ALB, ECS Fargate, Aurora Multi-AZ, ElastiCache | 커머스·SaaS 상용 웹/앱 서비스 |
 | **서버리스 웹 & API 아키텍처** | CloudFront, S3, Cognito, API Gateway, Lambda, DynamoDB, SQS | 유휴 비용 최소화·트래픽 변동 대응 |
 | **마이크로서비스 & 이벤트 드리븐** | WAF, API Gateway, EKS, EventBridge, SQS, SNS, Aurora, DynamoDB | 다중 도메인·대규모 조직 MSA |
@@ -128,7 +129,7 @@ src/
 │       └── AwsServiceIcon.tsx         # 45종 AWS 인라인 SVG 아이콘
 ├── data/
 │   ├── awsCatalog.ts                  # AWS 서비스 & 그룹 메타데이터/draw.io 아이콘 매핑
-│   ├── presets.ts                     # 8종 AWS 아키텍처 프리셋 정의
+│   ├── presets.ts                     # 9종 AWS 아키텍처 프리셋 정의
 │   └── smartAddons.ts                 # 15종 스마트 추가 리소스 배치/연결 규칙
 ├── lib/
 │   ├── exporters.ts                   # PNG, SVG, PDF, draw.io, Mermaid, JSON 내보내기
