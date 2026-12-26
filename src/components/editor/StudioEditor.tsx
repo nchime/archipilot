@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import {
   ArrowLeft,
@@ -9,9 +9,11 @@ import {
   FolderUp,
   LayoutGrid,
   Loader2,
+  RectangleHorizontal,
   Redo2,
   RotateCcw,
   Save,
+  Shapes,
   Undo2,
 } from "lucide-react";
 import { useArchStore } from "@/store/useArchStore";
@@ -32,8 +34,11 @@ export function StudioEditor() {
     past,
     future,
     isLayouting,
+    nodeViewStyle,
     setView,
     setProjectMeta,
+    setNodeViewStyle,
+    hydrateNodeViewStyle,
     undo,
     redo,
     applyAutoLayout,
@@ -47,6 +52,10 @@ export function StudioEditor() {
   const [savedToast, setSavedToast] = useState(false);
   const quickAddRef = useRef<((serviceId: string) => void) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    hydrateNodeViewStyle();
+  }, [hydrateNodeViewStyle]);
 
   const registerQuickAdd = useCallback((fn: (serviceId: string) => void) => {
     quickAddRef.current = fn;
@@ -113,6 +122,35 @@ export function StudioEditor() {
 
         {/* Center/Right Toolbar Actions */}
         <div className="flex items-center gap-1.5">
+          <div className="flex items-center rounded-lg border border-white/10 bg-white/5 p-0.5">
+            <button
+              type="button"
+              onClick={() => setNodeViewStyle("card")}
+              title="카드형 노드 스타일 (기본)"
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+                nodeViewStyle === "card"
+                  ? "bg-[#FF9900] text-[#232F3E]"
+                  : "text-slate-300 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <RectangleHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">카드형</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setNodeViewStyle("icon")}
+              title="아이콘형 노드 스타일 (draw.io 스타일)"
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+                nodeViewStyle === "icon"
+                  ? "bg-[#FF9900] text-[#232F3E]"
+                  : "text-slate-300 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Shapes className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">아이콘형</span>
+            </button>
+          </div>
+
           <div className="flex items-center rounded-lg border border-white/10 bg-white/5 p-0.5">
             <button
               type="button"

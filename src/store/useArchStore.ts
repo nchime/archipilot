@@ -30,6 +30,9 @@ import {
 } from "@/lib/smartAdd";
 
 const STORAGE_KEY = "archipilot_saved_projects_v1";
+const NODE_STYLE_STORAGE_KEY = "archipilot_node_style_v1";
+
+export type NodeViewStyle = "card" | "icon";
 
 interface Snapshot {
   nodes: ArchNode[];
@@ -91,11 +94,14 @@ interface ArchState {
   savedProjects: SavedProject[];
   isLayouting: boolean;
   helpModalOpen: boolean;
+  nodeViewStyle: NodeViewStyle;
 
   // Actions
   setView: (view: "gallery" | "editor") => void;
   openHelpModal: () => void;
   closeHelpModal: () => void;
+  setNodeViewStyle: (style: NodeViewStyle) => void;
+  hydrateNodeViewStyle: () => void;
   setProjectMeta: (patch: {
     projectName?: string;
     projectDescription?: string;
@@ -289,10 +295,32 @@ export const useArchStore = create<ArchState>((set, get) => ({
   savedProjects: [],
   isLayouting: false,
   helpModalOpen: false,
+  nodeViewStyle: "card",
 
   setView: (view) => set({ view }),
   openHelpModal: () => set({ helpModalOpen: true }),
   closeHelpModal: () => set({ helpModalOpen: false }),
+  setNodeViewStyle: (style) => {
+    set({ nodeViewStyle: style });
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(NODE_STYLE_STORAGE_KEY, style);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  },
+  hydrateNodeViewStyle: () => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(NODE_STYLE_STORAGE_KEY);
+      if (saved === "card" || saved === "icon") {
+        set({ nodeViewStyle: saved });
+      }
+    } catch {
+      // ignore
+    }
+  },
 
   setProjectMeta: (patch) =>
     set((state) => ({
