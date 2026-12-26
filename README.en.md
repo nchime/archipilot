@@ -16,6 +16,12 @@ A web-based AWS architecture studio where you can pick a battle-tested AWS bluep
 
 ![Main Screenshot](./public/og-image.jpg?raw=true)
 
+## Demo Video
+
+![ArchiPilot Walkthrough Demo](./public/demo.gif?raw=true)
+
+> 🎬 [Watch HD Video (MP4)](./public/demo.mp4) · [Try Live Demo on Vercel](https://archipilot-three.vercel.app/)
+
 ---
 
 ## 1. Service Concept
@@ -129,6 +135,8 @@ npm run start
 ```text
 public/
 ├── author-icon.jpg                    # Author avatar shown in footer
+├── demo.gif                           # Inline animated walkthrough for README
+├── demo.mp4                           # HD H.264 walkthrough video
 ├── favicon.svg                        # Brand cloud SVG favicon
 ├── og-image.jpg                       # Open Graph preview image for SNS sharing
 └── welcome-hero.png                   # Symbolic diagram image for welcome modal

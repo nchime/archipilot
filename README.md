@@ -16,6 +16,12 @@
 
 ![메인 화면 스크린샷](./public/og-image.jpg?raw=true)
 
+## 데모 영상
+
+![ArchiPilot 시연 데모](./public/demo.gif?raw=true)
+
+> 🎬 [고화질 MP4 영상 보기](./public/demo.mp4) · [웹에서 직접 체험하기 (Vercel)](https://archipilot-three.vercel.app/)
+
 ---
 
 ## 1. 서비스 컨셉
@@ -132,6 +138,8 @@ npm run start
 ```text
 public/
 ├── author-icon.jpg                    # Footer 저작자 아이콘
+├── demo.gif                           # README 인라인 시연 애니메이션
+├── demo.mp4                           # 고화질 H.264 시연 영상
 ├── favicon.svg                        # 브랜드 클라우드 파비콘
 ├── og-image.jpg                       # SNS 공유용 Open Graph 이미지
 └── welcome-hero.png                   # 웰컴 팝업 상징 이미지
