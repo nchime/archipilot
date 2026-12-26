@@ -17,6 +17,13 @@ import { SMART_ADDONS, SMART_ADDON_CATEGORIES } from "@/data/smartAddons";
 import type { AwsCategory, AwsNodeData } from "@/types/architecture";
 import { AwsServiceIcon } from "@/components/icons/AwsServiceIcon";
 import { useArchStore } from "@/store/useArchStore";
+import { useLocale } from "@/components/i18n/LocaleProvider";
+import {
+  AWS_CATEGORY_LABELS,
+  getAwsServiceDescription,
+  getSmartAddonText,
+  SMART_ADDON_CATEGORY_LABELS,
+} from "@/lib/i18n";
 
 interface AwsPaletteSidebarProps {
   onQuickAdd: (serviceId: string) => void;
@@ -37,6 +44,7 @@ const CATEGORY_ORDER: AwsCategory[] = [
 
 export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
   const { nodes, addSmartAddon, removeSmartAddon, isLayouting } = useArchStore();
+  const { locale, t } = useLocale();
 
   const [activeTab, setActiveTab] = useState<"smart" | "palette">("smart");
   const [query, setQuery] = useState("");
@@ -130,7 +138,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                 activeTab === "smart" ? "text-[#FF9900]" : "text-slate-400"
               }`}
             />
-            빠른 추가
+            {t.quickAddTab}
           </button>
           <button
             type="button"
@@ -142,15 +150,13 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            전체 팔레트
+            {t.allPaletteTab}
           </button>
         </div>
 
         <div className="mt-2 flex items-center justify-between px-0.5">
           <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-            {activeTab === "smart"
-              ? "선택 시 알맞은 위치에 배치하고 자동 연결합니다"
-              : "캔버스로 드래그하거나 + 버튼으로 직접 배치"}
+            {activeTab === "smart" ? t.quickAddHint : t.allPaletteHint}
           </p>
         </div>
 
@@ -161,9 +167,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
-              activeTab === "smart"
-                ? "Redis, RDS, S3, WAF, SQS 검색..."
-                : "EC2, RDS, Lambda, VPC 검색..."
+              activeTab === "smart" ? t.quickAddSearch : t.paletteSearch
             }
             className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#FF9900] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
           />
@@ -175,34 +179,36 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
         <>
           <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3.5 py-1.5 text-[10.5px] dark:border-slate-800 dark:bg-slate-800/50">
             <span className="font-semibold text-slate-600 dark:text-slate-300">
-              추천 리소스 {SMART_ADDONS.length}종
+              {t.recommendedResources} ({SMART_ADDONS.length})
             </span>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-              현재 {includedAddonCount}종 포함됨
+              {t.currentlyIncludedPrefix} {includedAddonCount}
+              {t.currentlyIncludedSuffix}
             </span>
           </div>
 
           <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
             {groupedAddons.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-400">
-                검색 결과가 없습니다.
+                {t.noSearchResults}
               </div>
             ) : (
               <div className="space-y-3.5">
                 {groupedAddons.map((group) => (
                   <div key={group.id}>
                     <div className="mb-1.5 px-1 text-[10.5px] font-bold tracking-wide text-slate-500 dark:text-slate-400">
-                      {group.label}
+                      {SMART_ADDON_CATEGORY_LABELS[locale][group.id]}
                     </div>
                     <div className="space-y-1.5">
                       {group.items.map((addon) => {
                         const count = serviceCounts.get(addon.serviceId) ?? 0;
                         const isIncluded = count > 0;
+                        const at = getSmartAddonText(addon, locale);
 
                         return (
                           <div
                             key={addon.id}
-                            title={addon.defaultDescription}
+                            title={at.description}
                             className={`group rounded-xl border p-2 transition-all ${
                               isIncluded
                                 ? "border-amber-300/90 bg-amber-50/45 dark:border-amber-500/45 dark:bg-amber-950/30"
@@ -210,7 +216,6 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                             }`}
                           >
                             <div className="flex items-center gap-2">
-                              {/* Toggle checkbox button (Add when 0, Remove latest when > 0) */}
                               <button
                                 type="button"
                                 disabled={isLayouting}
@@ -226,8 +231,8 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                                 }}
                                 title={
                                   isIncluded
-                                    ? `${addon.label} 제거`
-                                    : `${addon.label} 자동 추가 및 연결`
+                                    ? `${at.label} (${t.delete})`
+                                    : `${at.label} (${t.quickAddTab})`
                                 }
                                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
                                   isIncluded
@@ -245,7 +250,6 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                                 )}
                               </button>
 
-                              {/* Main clickable area */}
                               <button
                                 type="button"
                                 disabled={isLayouting}
@@ -268,12 +272,12 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     <span className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
-                                      {addon.label}
+                                      {at.label}
                                     </span>
                                   </div>
                                   <div className="mt-0.5 flex items-center gap-1.5 text-[10px]">
                                     <span className="truncate text-slate-500 dark:text-slate-400">
-                                      {addon.costHint}
+                                      {at.costHint}
                                     </span>
                                     {isIncluded && (
                                       <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.2 font-bold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
@@ -284,7 +288,6 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                                 </div>
                               </button>
 
-                              {/* Hybrid +1 button when already included */}
                               {isIncluded ? (
                                 <button
                                   type="button"
@@ -295,7 +298,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                                       autoLayoutAfterAdd
                                     )
                                   }
-                                  title={`${addon.label} 하나 더 추가`}
+                                  title={`${at.label} ${t.addOneMoreSuffix}`}
                                   className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md border border-amber-300 bg-white px-1.5 text-[10px] font-bold text-amber-800 transition-colors hover:border-[#FF9900] hover:bg-[#FF9900] hover:text-[#232F3E] dark:border-amber-500/50 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-[#FF9900] dark:hover:text-[#232F3E]"
                                 >
                                   <Plus className="h-3 w-3" />1
@@ -310,7 +313,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                                       autoLayoutAfterAdd
                                     )
                                   }
-                                  title={`${addon.label} 추가`}
+                                  title={`${at.label}`}
                                   className="rounded-md p-1 text-slate-400 transition-colors hover:bg-amber-50 hover:text-[#FF9900] dark:hover:bg-amber-950/60"
                                 >
                                   <Plus className="h-3.5 w-3.5" />
@@ -336,7 +339,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                 onChange={(e) => setAutoLayoutAfterAdd(e.target.checked)}
                 className="h-3.5 w-3.5 rounded border-slate-300 accent-[#FF9900]"
               />
-              추가 후 전체 자동 정렬 (ELK)
+              {t.autoLayoutAfterAdd}
             </label>
           </div>
         </>
@@ -345,7 +348,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
         <div className="flex-1 overflow-y-auto px-2.5 py-2">
           {groupedPalette.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-400">
-              검색 결과가 없습니다.
+              {t.noSearchResults}
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -363,7 +366,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                           className="h-2 w-2 rounded-full"
                           style={{ backgroundColor: meta.color }}
                         />
-                        {meta.label}
+                        {AWS_CATEGORY_LABELS[locale][category]}
                       </span>
                       <span className="flex items-center gap-1 text-slate-400">
                         <span className="text-[10px] font-normal">
@@ -384,7 +387,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                             key={svc.id}
                             draggable
                             onDragStart={(e) => handleDragStart(e, svc.id)}
-                            title={`${svc.name} — ${svc.description}`}
+                            title={`${svc.name} — ${getAwsServiceDescription(svc, locale)}`}
                             className="group flex cursor-grab items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-slate-200 hover:bg-slate-50 active:cursor-grabbing dark:hover:border-slate-700 dark:hover:bg-slate-800"
                           >
                             <GripVertical className="h-3 w-3 shrink-0 text-slate-300 group-hover:text-slate-400 dark:text-slate-600" />
@@ -400,7 +403,7 @@ export function AwsPaletteSidebar({ onQuickAdd }: AwsPaletteSidebarProps) {
                             <button
                               type="button"
                               onClick={() => onQuickAdd(svc.id)}
-                              title="캔버스에 바로 추가"
+                              title={t.addToCanvasTitle}
                               className="rounded-md p-1 text-slate-400 opacity-0 transition-opacity hover:bg-amber-50 hover:text-[#FF9900] group-hover:opacity-100 dark:hover:bg-amber-950/60"
                             >
                               <Plus className="h-3.5 w-3.5" />

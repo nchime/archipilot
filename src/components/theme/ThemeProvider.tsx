@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 export type ThemeMode = "light" | "dark";
 
@@ -76,25 +77,26 @@ export function useTheme() {
 
 export function ThemeToggleButton({ className = "" }: { className?: string }) {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLocale();
   const isDark = theme === "dark";
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      title={isDark ? "화이트 모드로 전환" : "다크 모드로 전환"}
-      aria-label={isDark ? "화이트 모드로 전환" : "다크 모드로 전환"}
+      title={isDark ? t.switchToLight : t.switchToDark}
+      aria-label={isDark ? t.switchToLight : t.switchToDark}
       className={`inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/20 ${className}`}
     >
       {isDark ? (
         <>
           <Sun className="h-3.5 w-3.5 text-[#FF9900]" />
-          <span className="hidden sm:inline">화이트</span>
+          <span className="hidden sm:inline">{t.themeLight}</span>
         </>
       ) : (
         <>
           <Moon className="h-3.5 w-3.5 text-amber-300" />
-          <span className="hidden sm:inline">다크</span>
+          <span className="hidden sm:inline">{t.themeDark}</span>
         </>
       )}
     </button>

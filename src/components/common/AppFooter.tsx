@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface AppFooterProps {
   compact?: boolean;
@@ -20,6 +21,7 @@ function GithubMark({ className = "h-3.5 w-3.5" }: { className?: string }) {
 }
 
 export function AppFooter({ compact = false }: AppFooterProps) {
+  const { t } = useLocale();
   if (compact) {
     return (
       <footer className="flex h-9 shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 text-[11px] text-slate-500 transition-colors dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
@@ -28,7 +30,7 @@ export function AppFooter({ compact = false }: AppFooterProps) {
             href="https://nchime.github.io"
             target="_blank"
             rel="noopener noreferrer"
-            title="nchime 블로그 열기 (https://nchime.github.io)"
+            title={t.footerBlogTooltip}
             className="group inline-flex items-center gap-1.5 rounded-full pr-1.5 transition-colors hover:text-slate-900 dark:hover:text-slate-100"
           >
             <img
@@ -67,7 +69,7 @@ export function AppFooter({ compact = false }: AppFooterProps) {
             href="https://nchime.github.io"
             target="_blank"
             rel="noopener noreferrer"
-            title="nchime 홈페이지 열기 (https://nchime.github.io)"
+            title={t.footerBlogTooltip}
             className="group inline-flex items-center gap-2.5 rounded-full pr-2 transition-colors"
           >
             <img
@@ -77,7 +79,7 @@ export function AppFooter({ compact = false }: AppFooterProps) {
             />
             <div className="text-left">
               <div className="text-xs font-bold text-slate-800 group-hover:text-[#D97706] dark:text-slate-100 dark:group-hover:text-[#FF9900]">
-                Created by nchime
+                {t.footerCreatedBy}
               </div>
               <div className="text-[11px] text-slate-400 group-hover:text-slate-600 dark:text-slate-500 dark:group-hover:text-slate-300">
                 https://nchime.github.io

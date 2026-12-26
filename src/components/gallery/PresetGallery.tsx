@@ -30,6 +30,15 @@ import { AwsServiceIcon } from "@/components/icons/AwsServiceIcon";
 import { ThemeToggleButton, useTheme } from "@/components/theme/ThemeProvider";
 import { AppFooter } from "@/components/common/AppFooter";
 import { HelpButton } from "@/components/common/HelpButton";
+import {
+  LocaleToggleButton,
+  useLocale,
+} from "@/components/i18n/LocaleProvider";
+import {
+  getDifficultyLabel,
+  getPresetText,
+  PRESET_CATEGORY_LABELS,
+} from "@/lib/i18n";
 
 function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
   const { theme } = useTheme();
@@ -225,6 +234,7 @@ export function PresetGallery() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [search, setSearch] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { locale, t } = useLocale();
 
   useEffect(() => {
     hydrateSavedProjects();
@@ -240,11 +250,15 @@ export function PresetGallery() {
       const serviceNames = p.keyServices
         .map((id) => getAwsService(id).name.toLowerCase())
         .join(" ");
+      const enText = getPresetText(p, "en");
       return (
         p.name.toLowerCase().includes(q) ||
         p.englishName.toLowerCase().includes(q) ||
         p.tagline.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
+        enText.name.toLowerCase().includes(q) ||
+        enText.tagline.toLowerCase().includes(q) ||
+        enText.description.toLowerCase().includes(q) ||
         serviceNames.includes(q)
       );
     });
@@ -260,10 +274,10 @@ export function PresetGallery() {
         if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
           importProjectJson(parsed);
         } else {
-          alert("올바른 ArchiPilot JSON 프로젝트 파일이 아닙니다.");
+          alert(t.invalidJsonAlert);
         }
       } catch {
-        alert("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        alert(t.jsonReadErrorAlert);
       }
     };
     reader.readAsText(file);
@@ -289,7 +303,7 @@ export function PresetGallery() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-300">
-                검증된 AWS 아키텍처 프리셋 선택 · 커스텀 편집 · 다중 포맷 내보내기
+                {t.brandSubtitle}
               </p>
             </div>
           </div>
@@ -301,7 +315,7 @@ export function PresetGallery() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/15"
             >
               <FolderUp className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">JSON 불러오기</span>
+              <span className="hidden sm:inline">{t.importJson}</span>
             </button>
             <input
               ref={fileInputRef}
@@ -316,9 +330,10 @@ export function PresetGallery() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF9900] px-3.5 py-2 text-xs font-bold text-[#232F3E] shadow-xs transition-colors hover:bg-[#ffad33]"
             >
               <Plus className="h-4 w-4" />
-              빈 캔버스 시작
+              {t.blankCanvas}
             </button>
             <div className="mx-0.5 h-5 w-px bg-white/15" />
+            <LocaleToggleButton className="rounded-xl py-2" />
             <HelpButton className="rounded-xl py-2" />
             <ThemeToggleButton className="rounded-xl py-2" />
           </div>
@@ -332,18 +347,19 @@ export function PresetGallery() {
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/60 dark:text-amber-300">
                 <Sparkles className="h-3.5 w-3.5 text-[#FF9900]" />
-                실무에서 가장 자주 쓰는 AWS 아키텍처 패턴 {ARCHITECTURE_PRESETS.length}종
+                {locale === "en"
+                  ? `${ARCHITECTURE_PRESETS.length} ${t.galleryBadgePrefix}`
+                  : `${t.galleryBadgePrefix} ${ARCHITECTURE_PRESETS.length}${t.countSuffix}`}
               </div>
               <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50">
-                서비스에 맞는 AWS 구성도 초안을 선택하고 바로 수정하세요
+                {t.galleryHeroTitle}
               </h1>
               <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-                원하는 아키텍처 프리셋을 클릭하면 편집 캔버스가 열립니다. AWS
-                서비스를 자유롭게 추가·수정하고{" "}
+                {t.galleryHeroDesc1}
                 <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  PNG, SVG, PDF 리포트, draw.io, Mermaid
+                  {t.galleryHeroFormats}
                 </span>
-                로 즉시 다운로드할 수 있습니다.
+                {t.galleryHeroDesc2}
               </p>
             </div>
 
@@ -353,7 +369,7 @@ export function PresetGallery() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ECS, 서버리스, Bedrock, RAG, MVP 검색..."
+                placeholder={t.gallerySearchPlaceholder}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#FF9900] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800"
               />
             </div>
@@ -372,7 +388,7 @@ export function PresetGallery() {
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
                 }`}
               >
-                {cat.label}
+                {PRESET_CATEGORY_LABELS[locale][cat.id] ?? cat.label}
               </button>
             ))}
           </div>
@@ -385,11 +401,11 @@ export function PresetGallery() {
               <div className="flex items-center gap-2">
                 <FolderOpen className="h-4 w-4 text-[#FF9900]" />
                 <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                  내 저장된 아키텍처 ({savedProjects.length})
+                  {t.savedProjectsTitle} ({savedProjects.length})
                 </h2>
               </div>
               <span className="text-xs text-slate-400 dark:text-slate-500">
-                브라우저 로컬 저장소에 보관됩니다
+                {t.savedLocalNote}
               </span>
             </div>
 
@@ -407,28 +423,30 @@ export function PresetGallery() {
                       <button
                         type="button"
                         onClick={() => deleteSavedProject(proj.id)}
-                        title="삭제"
+                        title={t.delete}
                         className="rounded-md p-1 text-slate-400 opacity-0 transition-opacity hover:bg-red-50 hover:text-red-600 group-hover:opacity-100 dark:hover:bg-red-950/50 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-                      {proj.description || "커스텀 편집된 AWS 아키텍처"}
+                      {proj.description || t.savedDefaultDesc}
                     </p>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
                     <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                       <Clock className="h-3 w-3" />
-                      {new Date(proj.updatedAt).toLocaleDateString("ko-KR")}
+                      {new Date(proj.updatedAt).toLocaleDateString(
+                        locale === "en" ? "en-US" : "ko-KR"
+                      )}
                     </span>
                     <button
                       type="button"
                       onClick={() => loadSavedProject(proj)}
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#232F3E] hover:text-[#FF9900] dark:text-slate-200 dark:hover:text-[#FF9900]"
                     >
-                      열기
+                      {t.open}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -444,7 +462,7 @@ export function PresetGallery() {
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-[#232F3E] dark:text-[#FF9900]" />
               <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                AWS 아키텍처 템플릿 ({filteredPresets.length})
+                {t.templatesTitle} ({filteredPresets.length})
               </h2>
             </div>
           </div>
@@ -452,7 +470,7 @@ export function PresetGallery() {
           {filteredPresets.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center dark:border-slate-700 dark:bg-slate-900">
               <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                검색 조건에 맞는 AWS 아키텍처 프리셋이 없습니다.
+                {t.noPresetsFound}
               </p>
               <button
                 type="button"
@@ -462,87 +480,93 @@ export function PresetGallery() {
                 }}
                 className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-[#FF9900] dark:text-[#232F3E]"
               >
-                전체 프리셋 보기
+                {t.showAllPresets}
               </button>
             </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {filteredPresets.map((preset) => (
-                <article
-                  key={preset.id}
-                  onClick={() => loadPreset(preset)}
-                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#FF9900] hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#FF9900]"
-                >
-                  <div>
-                    {/* Visual Mini Schematic */}
-                    <PresetMiniDiagram preset={preset} />
+              {filteredPresets.map((preset) => {
+                const pt = getPresetText(preset, locale);
+                return (
+                  <article
+                    key={preset.id}
+                    onClick={() => loadPreset(preset)}
+                    className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-[#FF9900] hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#FF9900]"
+                  >
+                    <div>
+                      {/* Visual Mini Schematic */}
+                      <PresetMiniDiagram preset={preset} />
 
-                    {/* Meta Row */}
-                    <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          preset.difficulty === "초급"
-                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
-                            : preset.difficulty === "중급"
-                              ? "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
-                              : "bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300"
-                        }`}
-                      >
-                        난이도 {preset.difficulty}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {preset.estimatedCost}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                        {preset.scaleLabel}
-                      </span>
+                      {/* Meta Row */}
+                      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            preset.difficulty === "초급"
+                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                              : preset.difficulty === "중급"
+                                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+                                : "bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300"
+                          }`}
+                        >
+                          {t.difficultyPrefix}{" "}
+                          {getDifficultyLabel(preset.difficulty, locale)}
+                        </span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {pt.estimatedCost}
+                        </span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                          {pt.scaleLabel}
+                        </span>
+                      </div>
+
+                      {/* Title & Tagline */}
+                      <h3 className="mt-2.5 text-base font-extrabold tracking-tight text-slate-900 group-hover:text-[#D97706] dark:text-slate-50 dark:group-hover:text-[#FF9900]">
+                        {pt.name}
+                      </h3>
+                      <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                        {pt.tagline}
+                      </p>
+                      <p className="mt-2 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        {pt.description}
+                      </p>
+
+                      {/* Key AWS Services Chips */}
+                      <div className="mt-3.5 flex flex-wrap gap-1.5">
+                        {preset.keyServices.slice(0, 6).map((sid) => {
+                          const svc = getAwsService(sid);
+                          return (
+                            <span
+                              key={sid}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            >
+                              <AwsServiceIcon serviceId={sid} size={14} bare />
+                              {svc.shortName}
+                            </span>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    {/* Title & Tagline */}
-                    <h3 className="mt-2.5 text-base font-extrabold tracking-tight text-slate-900 group-hover:text-[#D97706] dark:text-slate-50 dark:group-hover:text-[#FF9900]">
-                      {preset.name}
-                    </h3>
-                    <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-                      {preset.tagline}
-                    </p>
-                    <p className="mt-2 line-clamp-2 text-[11.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-                      {preset.description}
-                    </p>
-
-                    {/* Key AWS Services Chips */}
-                    <div className="mt-3.5 flex flex-wrap gap-1.5">
-                      {preset.keyServices.slice(0, 6).map((sid) => {
-                        const svc = getAwsService(sid);
-                        return (
-                          <span
-                            key={sid}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                          >
-                            <AwsServiceIcon serviceId={sid} size={14} bare />
-                            {svc.shortName}
-                          </span>
-                        );
-                      })}
+                    {/* Footer CTA */}
+                    <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        {t.servicesLabel}{" "}
+                        {
+                          preset.nodes.filter((n) => n.type === "awsService")
+                            .length
+                        }
+                        {t.itemsUnit} · {t.connectionsLabel}{" "}
+                        {preset.edges.length}
+                        {t.itemsUnit}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#232F3E] px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-[#FF9900] group-hover:text-[#232F3E] dark:bg-slate-800 dark:text-slate-100">
+                        {t.editThisPreset}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
                     </div>
-                  </div>
-
-                  {/* Footer CTA */}
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                      서비스{" "}
-                      {
-                        preset.nodes.filter((n) => n.type === "awsService")
-                          .length
-                      }
-                      개 · 연결 {preset.edges.length}개
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#232F3E] px-3 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-[#FF9900] group-hover:text-[#232F3E] dark:bg-slate-800 dark:text-slate-100">
-                      이 구성으로 편집
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

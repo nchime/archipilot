@@ -28,6 +28,7 @@ import {
   expandAncestorGroups,
   removeLatestServiceFromGraph,
 } from "@/lib/smartAdd";
+import { getActiveLocale, getPresetText, getSmartAddonText } from "@/lib/i18n";
 
 const STORAGE_KEY = "archipilot_saved_projects_v1";
 const NODE_STYLE_STORAGE_KEY = "archipilot_node_style_v1";
@@ -330,15 +331,17 @@ export const useArchStore = create<ArchState>((set, get) => ({
     })),
 
   loadPreset: (preset) => {
+    const locale = getActiveLocale();
+    const pt = getPresetText(preset, locale);
     const cloned = cloneGraph(preset.nodes, preset.edges);
     const sortedNodes = sortNodesParentFirst(cloned.nodes);
     set((state) => ({
       view: "editor",
       projectId: createId("proj"),
-      projectName: preset.name,
-      projectDescription: preset.description,
+      projectName: pt.name,
+      projectDescription: pt.description,
       presetId: preset.id,
-      estimatedCost: preset.estimatedCost,
+      estimatedCost: pt.estimatedCost,
       lastSavedAt: undefined,
       nodes: sortedNodes,
       edges: cloned.edges,
@@ -377,13 +380,16 @@ export const useArchStore = create<ArchState>((set, get) => ({
         },
       },
     ];
+    const isEn = getActiveLocale() === "en";
     set((state) => ({
       view: "editor",
       projectId: createId("proj"),
-      projectName: "커스텀 AWS 아키텍처",
-      projectDescription: "빈 캔버스에서 직접 구성하는 AWS 아키텍처",
+      projectName: isEn ? "Custom AWS Architecture" : "커스텀 AWS 아키텍처",
+      projectDescription: isEn
+        ? "Custom AWS architecture built from a blank canvas"
+        : "빈 캔버스에서 직접 구성하는 AWS 아키텍처",
       presetId: undefined,
-      estimatedCost: "직접 산정",
+      estimatedCost: isEn ? "Custom" : "직접 산정",
       lastSavedAt: undefined,
       nodes: initialNodes,
       edges: [],
@@ -446,19 +452,26 @@ export const useArchStore = create<ArchState>((set, get) => ({
     const { presetId, initialSnapshot, nodes, edges, past, fitViewNonce } =
       get();
 
+    const isEn = getActiveLocale() === "en";
     let targetSnapshot: Snapshot | null = null;
-    let feedbackLabel = "처음 열었던 초기 상태로 복원되었습니다.";
+    let feedbackLabel = isEn
+      ? "Restored to initial opened state."
+      : "처음 열었던 초기 상태로 복원되었습니다.";
 
     if (initialSnapshot) {
       targetSnapshot = cloneGraph(initialSnapshot.nodes, initialSnapshot.edges);
       if (presetId) {
-        feedbackLabel = "원본 프리셋 초기 상태로 복원되었습니다.";
+        feedbackLabel = isEn
+          ? "Restored to original preset layout."
+          : "원본 프리셋 초기 상태로 복원되었습니다.";
       }
     } else if (presetId) {
       const preset = ARCHITECTURE_PRESETS.find((p) => p.id === presetId);
       if (preset) {
         targetSnapshot = cloneGraph(preset.nodes, preset.edges);
-        feedbackLabel = "원본 프리셋 초기 상태로 복원되었습니다.";
+        feedbackLabel = isEn
+          ? "Restored to original preset layout."
+          : "원본 프리셋 초기 상태로 복원되었습니다.";
       }
     }
 
@@ -474,7 +487,9 @@ export const useArchStore = create<ArchState>((set, get) => ({
       fitViewNonce: fitViewNonce + 1,
       smartFeedback: {
         id: Date.now(),
-        message: `${feedbackLabel} (Cmd/Ctrl+Z로 되돌릴 수 있습니다)`,
+        message: isEn
+          ? `${feedbackLabel} (Press Cmd/Ctrl+Z to undo)`
+          : `${feedbackLabel} (Cmd/Ctrl+Z로 되돌릴 수 있습니다)`,
         tone: "reset",
       },
     });
@@ -484,18 +499,32 @@ export const useArchStore = create<ArchState>((set, get) => ({
     const addon = SMART_ADDON_MAP[addonId];
     if (!addon) return;
 
+    const locale = getActiveLocale();
+    const isEn = locale === "en";
+    const addonLabel = getSmartAddonText(addon, locale).label;
+
     const { nodes, edges, past } = get();
     const prevSnapshot = cloneGraph(nodes, edges);
     const result = applySmartAddonToGraph(nodes, edges, addon);
 
+    const place =
+      isEn && result.placementLabel === "캔버스"
+        ? "Canvas"
+        : result.placementLabel;
     const connSummary =
       result.connectedLabels.length > 0
-        ? ` · ${result.connectedLabels.join(", ")}와 자동 연결`
-        : " · 연결 대상 없음(단독 배치)";
+        ? isEn
+          ? ` · Auto-wired to ${result.connectedLabels.join(", ")}`
+          : ` · ${result.connectedLabels.join(", ")}와 자동 연결`
+        : isEn
+          ? " · Placed standalone"
+          : " · 연결 대상 없음(단독 배치)";
 
     const feedback: SmartFeedback = {
       id: Date.now(),
-      message: `${addon.label} → ${result.placementLabel}에 추가${connSummary}`,
+      message: isEn
+        ? `Added ${addonLabel} to ${place}${connSummary}`
+        : `${addonLabel} → ${place}에 추가${connSummary}`,
       tone: "added",
     };
 
@@ -547,6 +576,7 @@ export const useArchStore = create<ArchState>((set, get) => ({
     const stillHasSelected =
       selectedNodeId && result.nodes.some((n) => n.id === selectedNodeId);
 
+    const isEn = getActiveLocale() === "en";
     set({
       past: [...past.slice(-29), cloneGraph(nodes, edges)],
       future: [],
@@ -555,7 +585,9 @@ export const useArchStore = create<ArchState>((set, get) => ({
       selectedNodeId: stillHasSelected ? selectedNodeId : null,
       smartFeedback: {
         id: Date.now(),
-        message: `${result.removedNodeLabel} 리소스가 다이어그램에서 제거되었습니다.`,
+        message: isEn
+          ? `Removed ${result.removedNodeLabel} from the diagram.`
+          : `${result.removedNodeLabel} 리소스가 다이어그램에서 제거되었습니다.`,
         tone: "removed",
       },
     });
@@ -784,14 +816,20 @@ export const useArchStore = create<ArchState>((set, get) => ({
       });
     }
 
+    const isEn = getActiveLocale() === "en";
     const extCount = payload.externalEdges?.length ?? 0;
     const baseName =
       payload.nodes.length === 1
         ? `${(payload.nodes[0].data as AwsNodeData | AwsGroupData).label}`
-        : `${payload.nodes.length}개 리소스`;
+        : isEn
+          ? `${payload.nodes.length} resources`
+          : `${payload.nodes.length}개 리소스`;
 
-    const hint =
-      extCount > 0
+    const hint = isEn
+      ? extCount > 0
+        ? "Cmd/Ctrl+V paste · Shift+V with edges"
+        : "Cmd/Ctrl+V to paste"
+      : extCount > 0
         ? "Cmd/Ctrl+V 붙여넣기 · Shift+V 연결 포함"
         : "Cmd/Ctrl+V로 붙여넣기";
 
@@ -801,7 +839,9 @@ export const useArchStore = create<ArchState>((set, get) => ({
       lastPasteLinks: null,
       smartFeedback: {
         id: Date.now(),
-        message: `${baseName} 복사됨 (${hint})`,
+        message: isEn
+          ? `Copied ${baseName} (${hint})`
+          : `${baseName} 복사됨 (${hint})`,
         tone: "reset",
       },
     });
@@ -906,30 +946,41 @@ export const useArchStore = create<ArchState>((set, get) => ({
       ? [...baseEdges, ...eligibleExternalEdges]
       : baseEdges;
 
+    const isEn = getActiveLocale() === "en";
     const firstId = pastedTopLevelIds[0] ?? newNodes[0]?.id ?? null;
     const subject =
       newNodes.length === 1
         ? (newNodes[0].data as AwsNodeData | AwsGroupData).label
-        : `${newNodes.length}개 리소스`;
+        : isEn
+          ? `${newNodes.length} resources`
+          : `${newNodes.length}개 리소스`;
 
     const feedback: SmartFeedback =
       includeExternalEdges && eligibleExternalEdges.length > 0
         ? {
             id: Date.now(),
-            message: `${subject} 붙여넣기 완료 (입·출력 연결선 ${eligibleExternalEdges.length}개 포함)`,
+            message: isEn
+              ? `Pasted ${subject} (with ${eligibleExternalEdges.length} edges)`
+              : `${subject} 붙여넣기 완료 (입·출력 연결선 ${eligibleExternalEdges.length}개 포함)`,
             tone: "added",
           }
         : !includeExternalEdges && eligibleExternalEdges.length > 0
           ? {
               id: Date.now(),
-              message: `${subject} 붙여넣기 완료`,
+              message: isEn
+                ? `Pasted ${subject}`
+                : `${subject} 붙여넣기 완료`,
               tone: "added",
-              actionLabel: `연결선 복제 (+${eligibleExternalEdges.length})`,
+              actionLabel: isEn
+                ? `Clone Edges (+${eligibleExternalEdges.length})`
+                : `연결선 복제 (+${eligibleExternalEdges.length})`,
               actionKind: "attach_external_edges",
             }
           : {
               id: Date.now(),
-              message: `${subject} 붙여넣기 완료`,
+              message: isEn
+                ? `Pasted ${subject}`
+                : `${subject} 붙여넣기 완료`,
               tone: "added",
             };
 
@@ -970,13 +1021,16 @@ export const useArchStore = create<ArchState>((set, get) => ({
       return;
     }
 
+    const isEn = getActiveLocale() === "en";
     get().pushHistory();
     set({
       edges: [...edges, ...cloned],
       lastPasteLinks: null,
       smartFeedback: {
         id: Date.now(),
-        message: `원본 입·출력 연결선 ${cloned.length}개가 복제되었습니다.`,
+        message: isEn
+          ? `Cloned ${cloned.length} original incoming/outgoing edges.`
+          : `원본 입·출력 연결선 ${cloned.length}개가 복제되었습니다.`,
         tone: "added",
       },
     });
@@ -1079,6 +1133,7 @@ export const useArchStore = create<ArchState>((set, get) => ({
     if (nodes.length === 0) return;
     get().pushHistory();
     set({ isLayouting: true });
+    const isEn = getActiveLocale() === "en";
     try {
       const laidOut = await runAutoLayout(nodes, edges);
       set((state) => ({
@@ -1088,8 +1143,9 @@ export const useArchStore = create<ArchState>((set, get) => ({
         fitViewNonce: state.fitViewNonce + 1,
         smartFeedback: {
           id: Date.now(),
-          message:
-            "ELK 자동 정렬이 완료되었습니다. (Cmd/Ctrl+Z로 되돌릴 수 있습니다)",
+          message: isEn
+            ? "ELK auto-layout completed. (Press Cmd/Ctrl+Z to undo)"
+            : "ELK 자동 정렬이 완료되었습니다. (Cmd/Ctrl+Z로 되돌릴 수 있습니다)",
           tone: "reset",
         },
       }));
@@ -1099,7 +1155,9 @@ export const useArchStore = create<ArchState>((set, get) => ({
         isLayouting: false,
         smartFeedback: {
           id: Date.now(),
-          message: "자동 정렬 중 오류가 발생했습니다.",
+          message: isEn
+            ? "Auto-layout encountered an error."
+            : "자동 정렬 중 오류가 발생했습니다.",
           tone: "removed",
         },
       });

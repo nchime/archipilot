@@ -21,6 +21,7 @@ import { ArchEdge } from "@/components/canvas/ArchEdge";
 import { getAwsService } from "@/data/awsCatalog";
 import type { ArchNode, AwsNodeData } from "@/types/architecture";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 interface ArchitectureCanvasProps {
   onRegisterQuickAdd?: (fn: (serviceId: string) => void) => void;
@@ -32,6 +33,7 @@ export function ArchitectureCanvas({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
   const { theme } = useTheme();
+  const { t } = useLocale();
   const isDark = theme === "dark";
 
   const {
@@ -371,15 +373,14 @@ export function ArchitectureCanvas({
           <div className="flex items-center gap-4 rounded-full border border-slate-200/90 bg-white/95 px-4 py-1.5 text-[11px] text-slate-600 shadow-xs backdrop-blur-xs dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-300">
             <span className="flex items-center gap-1.5">
               <span className="h-[2px] w-4 bg-slate-600 dark:bg-slate-400" />
-              동기 호출
+              {t.syncCall}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-[2px] w-4 border-t-2 border-dashed border-[#E7157B]" />
-              비동기 이벤트
+              {t.asyncEvent}
             </span>
             <span className="hidden text-slate-400 sm:inline dark:text-slate-500">
-              • Cmd/Ctrl+C/V 복사·붙여넣기 • Cmd/Ctrl+D 복제 • Delete 삭제 •
-              Cmd/Ctrl+Z 취소
+              {t.canvasShortcutHint}
             </span>
           </div>
         </Panel>

@@ -24,6 +24,10 @@ import { ExportModal } from "@/components/editor/ExportModal";
 import { ThemeToggleButton } from "@/components/theme/ThemeProvider";
 import { AppFooter } from "@/components/common/AppFooter";
 import { HelpButton } from "@/components/common/HelpButton";
+import {
+  LocaleToggleButton,
+  useLocale,
+} from "@/components/i18n/LocaleProvider";
 import type { SavedProject } from "@/types/architecture";
 
 export function StudioEditor() {
@@ -50,6 +54,7 @@ export function StudioEditor() {
   const [exportOpen, setExportOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  const { t } = useLocale();
   const quickAddRef = useRef<((serviceId: string) => void) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,10 +86,10 @@ export function StudioEditor() {
         if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
           importProjectJson(parsed);
         } else {
-          alert("올바른 ArchiPilot JSON 프로젝트 파일이 아닙니다.");
+          alert(t.invalidJsonAlert);
         }
       } catch {
-        alert("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        alert(t.jsonReadErrorAlert);
       }
     };
     reader.readAsText(file);
@@ -102,7 +107,7 @@ export function StudioEditor() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            프리셋 목록
+            {t.backToPresets}
           </button>
 
           <div className="h-5 w-px bg-white/15" />
@@ -115,7 +120,7 @@ export function StudioEditor() {
             type="text"
             value={projectName}
             onChange={(e) => setProjectMeta({ projectName: e.target.value })}
-            aria-label="아키텍처 이름"
+            aria-label={t.archNameAria}
             className="w-56 truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-bold text-white transition-colors hover:border-white/20 focus:border-[#FF9900] focus:bg-white/10 focus:outline-none sm:w-72"
           />
         </div>
@@ -126,7 +131,7 @@ export function StudioEditor() {
             <button
               type="button"
               onClick={() => setNodeViewStyle("card")}
-              title="카드형 노드 스타일 (기본)"
+              title={t.cardStyleTitle}
               className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
                 nodeViewStyle === "card"
                   ? "bg-[#FF9900] text-[#232F3E]"
@@ -134,12 +139,12 @@ export function StudioEditor() {
               }`}
             >
               <RectangleHorizontal className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">카드형</span>
+              <span className="hidden xl:inline">{t.cardStyle}</span>
             </button>
             <button
               type="button"
               onClick={() => setNodeViewStyle("icon")}
-              title="아이콘형 노드 스타일 (draw.io 스타일)"
+              title={t.iconStyleTitle}
               className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
                 nodeViewStyle === "icon"
                   ? "bg-[#FF9900] text-[#232F3E]"
@@ -147,7 +152,7 @@ export function StudioEditor() {
               }`}
             >
               <Shapes className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">아이콘형</span>
+              <span className="hidden xl:inline">{t.iconStyle}</span>
             </button>
           </div>
 
@@ -156,7 +161,7 @@ export function StudioEditor() {
               type="button"
               onClick={undo}
               disabled={past.length === 0}
-              title="실행 취소 (Cmd/Ctrl+Z)"
+              title={t.undoTitle}
               className="rounded-md p-1.5 text-slate-200 hover:bg-white/10 disabled:opacity-35"
             >
               <Undo2 className="h-3.5 w-3.5" />
@@ -165,7 +170,7 @@ export function StudioEditor() {
               type="button"
               onClick={redo}
               disabled={future.length === 0}
-              title="다시 실행 (Cmd/Ctrl+Shift+Z)"
+              title={t.redoTitle}
               className="rounded-md p-1.5 text-slate-200 hover:bg-white/10 disabled:opacity-35"
             >
               <Redo2 className="h-3.5 w-3.5" />
@@ -176,7 +181,7 @@ export function StudioEditor() {
             type="button"
             onClick={applyAutoLayout}
             disabled={isLayouting}
-            title="ELKjs 자동 레이아웃 정렬"
+            title={t.autoLayoutTitle}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:bg-white/15 disabled:opacity-50"
           >
             {isLayouting ? (
@@ -184,33 +189,29 @@ export function StudioEditor() {
             ) : (
               <LayoutGrid className="h-3.5 w-3.5 text-[#FF9900]" />
             )}
-            <span className="hidden md:inline">자동 정렬</span>
+            <span className="hidden md:inline">{t.autoLayout}</span>
           </button>
 
           {(initialSnapshot || presetId) && (
             <button
               type="button"
               onClick={() => setResetConfirmOpen(true)}
-              title={
-                presetId
-                  ? "원본 프리셋 초기 상태로 되돌리기"
-                  : "처음 열었던 초기 상태로 되돌리기"
-              }
+              title={presetId ? t.resetPresetTitle : t.resetInitialTitle}
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/15"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">초기화</span>
+              <span className="hidden lg:inline">{t.reset}</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="JSON 프로젝트 불러오기"
+            title={t.importTitle}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/15"
           >
             <FolderUp className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">불러오기</span>
+            <span className="hidden xl:inline">{t.import}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -228,12 +229,12 @@ export function StudioEditor() {
             {savedToast ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-400" />
-                저장됨
+                {t.saved}
               </>
             ) : (
               <>
                 <Save className="h-3.5 w-3.5" />
-                저장
+                {t.save}
               </>
             )}
           </button>
@@ -244,11 +245,12 @@ export function StudioEditor() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF9900] px-3.5 py-1.5 text-xs font-bold text-[#232F3E] shadow-xs transition-colors hover:bg-[#ffad33]"
           >
             <Download className="h-3.5 w-3.5" />
-            내보내기
+            {t.exportBtn}
           </button>
 
           <div className="mx-0.5 h-5 w-px bg-white/15" />
 
+          <LocaleToggleButton />
           <HelpButton />
           <ThemeToggleButton />
         </div>
@@ -283,19 +285,17 @@ export function StudioEditor() {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  초기 상태로 되돌릴까요?
+                  {t.resetModalTitle}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  {presetId
-                    ? "수정하거나 추가한 노드와 연결선을 모두 되돌리고, 선택한 AWS 프리셋의 원본 초기 상태로 복원합니다."
-                    : "현재 편집 내용을 모두 되돌리고, 이 프로젝트를 처음 열었던 초기 상태로 복원합니다."}
+                  {presetId ? t.resetModalPresetDesc : t.resetModalProjectDesc}
                 </p>
                 <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                  실수로 초기화해도{" "}
+                  {t.resetUndoHint1}
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
                     Cmd/Ctrl + Z
                   </span>
-                  로 초기화 직전 상태로 바로 복구할 수 있습니다.
+                  {t.resetUndoHint2}
                 </p>
               </div>
             </div>
@@ -306,7 +306,7 @@ export function StudioEditor() {
                 onClick={() => setResetConfirmOpen(false)}
                 className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
-                취소
+                {t.cancel}
               </button>
               <button
                 type="button"
@@ -317,7 +317,7 @@ export function StudioEditor() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#232F3E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1a2430] dark:bg-[#FF9900] dark:text-[#232F3E] dark:hover:bg-[#ffad33]"
               >
                 <RotateCcw className="h-3.5 w-3.5 text-[#FF9900] dark:text-[#232F3E]" />
-                초기화 실행
+                {t.resetConfirmBtn}
               </button>
             </div>
           </div>

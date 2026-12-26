@@ -11,11 +11,13 @@ import {
   X,
 } from "lucide-react";
 import { useArchStore } from "@/store/useArchStore";
+import { useLocale } from "@/components/i18n/LocaleProvider";
 
 const HIDE_WELCOME_KEY = "archipilot_hide_welcome_v1";
 
 export function WelcomeModal() {
   const openHelpModal = useArchStore((s) => s.openHelpModal);
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
@@ -87,7 +89,7 @@ export function WelcomeModal() {
           <button
             type="button"
             onClick={handleClose}
-            aria-label="닫기"
+            aria-label={t.close}
             className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
@@ -108,7 +110,7 @@ export function WelcomeModal() {
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-300">
-                AWS 아키텍처 구성도 초안 설계 & 편집 스튜디오
+                {t.welcomeSubtitle}
               </p>
             </div>
           </div>
@@ -117,7 +119,7 @@ export function WelcomeModal() {
           <div className="mt-4 overflow-hidden rounded-xl border border-white/15 bg-[#F8FAFC] p-2 shadow-lg">
             <img
               src="/welcome-hero.png"
-              alt="ArchiPilot AWS 아키텍처 스튜디오 상징 이미지"
+              alt="ArchiPilot AWS Architecture Studio"
               className="h-44 w-full object-contain"
             />
           </div>
@@ -126,41 +128,39 @@ export function WelcomeModal() {
         {/* Intro & Feature Highlights */}
         <div className="space-y-4 px-6 py-5">
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            {t.welcomeIntroBefore}
             <strong className="text-slate-900 dark:text-slate-100">
               ArchiPilot
             </strong>
-            은 백지 상태에서 AWS 구성도를 그리는 부담을 줄여주는 웹
-            스튜디오입니다. 실무에서 자주 쓰는 AWS 아키텍처 프리셋을 선택해
-            리소스를 자유롭게 추가·편집하고, 다양한 실무 포맷으로 즉시
-            내보낼 수 있습니다.
+            {t.welcomeIntroAfter}
           </p>
 
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/60">
               <Layers className="mx-auto h-4 w-4 text-[#8C4FFF]" />
               <div className="mt-1.5 text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                AWS 프리셋 9종
+                {t.welcomeCard1Title}
               </div>
               <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                입문 EC2~AI/RAG
+                {t.welcomeCard1Sub}
               </div>
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/60">
               <Sparkles className="mx-auto h-4 w-4 text-[#FF9900]" />
               <div className="mt-1.5 text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                스마트 자동 연결
+                {t.welcomeCard2Title}
               </div>
               <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                클릭 한 번으로 배치
+                {t.welcomeCard2Sub}
               </div>
             </div>
             <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 text-center dark:border-slate-800 dark:bg-slate-800/60">
               <Download className="mx-auto h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <div className="mt-1.5 text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                6종 포맷 내보내기
+                {t.welcomeCard3Title}
               </div>
               <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                PNG·PDF·draw.io
+                {t.welcomeCard3Sub}
               </div>
             </div>
           </div>
@@ -173,7 +173,7 @@ export function WelcomeModal() {
           >
             <span className="flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-200">
               <BookOpen className="h-4 w-4 text-[#FF9900]" />
-              상세 사용법 및 단축키 도움말 보기
+              {t.welcomeHelpLink}
             </span>
             <ArrowRight className="h-4 w-4 text-[#D97706] dark:text-[#FF9900]" />
           </button>
@@ -192,7 +192,7 @@ export function WelcomeModal() {
               }}
               className="h-4 w-4 rounded border-slate-300 accent-[#FF9900]"
             />
-            다시 보지 않기
+            {t.dontShowAgain}
           </label>
 
           <button
@@ -200,7 +200,7 @@ export function WelcomeModal() {
             onClick={handleClose}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF9900] px-4 py-2 text-xs font-bold text-[#232F3E] shadow-xs transition-colors hover:bg-[#ffad33]"
           >
-            시작하기
+            {t.getStarted}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>

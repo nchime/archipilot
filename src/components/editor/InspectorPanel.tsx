@@ -21,6 +21,8 @@ import type {
   AwsNodeData,
 } from "@/types/architecture";
 import { AwsServiceIcon } from "@/components/icons/AwsServiceIcon";
+import { useLocale } from "@/components/i18n/LocaleProvider";
+import { getAwsServiceDescription, getPresetText } from "@/lib/i18n";
 
 const EDGE_LABEL_SUGGESTIONS = [
   "HTTPS",
@@ -52,6 +54,7 @@ const GROUP_KIND_OPTIONS: { kind: AwsGroupKind; label: string }[] = [
 ];
 
 export function InspectorPanel() {
+  const { locale, t } = useLocale();
   const {
     projectName,
     projectDescription,
@@ -119,15 +122,19 @@ export function InspectorPanel() {
           <div className="flex items-center gap-2">
             <AwsServiceIcon serviceId={data.serviceId} size={28} />
             <div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">노드 속성</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">{svc.name}</p>
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {t.nodePropsTitle}
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {svc.name}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => duplicateNode(selectedNode.id, true)}
-              title="연결 포함 복제 (Cmd/Ctrl+Shift+D)"
+              title={t.cloneWithConnTitle}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-amber-50 hover:text-[#D97706] dark:text-slate-400 dark:hover:bg-amber-950/50 dark:hover:text-[#FF9900]"
             >
               <GitFork className="h-3.5 w-3.5" />
@@ -135,7 +142,7 @@ export function InspectorPanel() {
             <button
               type="button"
               onClick={() => duplicateNode(selectedNode.id, false)}
-              title="노드만 복제 (Cmd/Ctrl+D)"
+              title={t.cloneNodeOnlyTitle}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <Copy className="h-3.5 w-3.5" />
@@ -143,7 +150,7 @@ export function InspectorPanel() {
             <button
               type="button"
               onClick={() => deleteNode(selectedNode.id)}
-              title="삭제"
+              title={t.delete}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -154,7 +161,7 @@ export function InspectorPanel() {
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              표시 이름
+              {t.displayName}
             </label>
             <input
               type="text"
@@ -168,7 +175,7 @@ export function InspectorPanel() {
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              스펙 / 보조 설명
+              {t.specSubtitle}
             </label>
             <input
               type="text"
@@ -176,14 +183,14 @@ export function InspectorPanel() {
               onChange={(e) =>
                 updateNodeData(selectedNode.id, { subtitle: e.target.value })
               }
-              placeholder="예: Multi-AZ, t3.medium, Auto Scaling"
+              placeholder={t.specPlaceholder}
               className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              강조 배지 (선택)
+              {t.badgeOptional}
             </label>
             <input
               type="text"
@@ -193,14 +200,14 @@ export function InspectorPanel() {
                   badge: e.target.value || undefined,
                 })
               }
-              placeholder="예: Primary, Core API, Serverless"
+              placeholder={t.badgePlaceholder}
               className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              AWS 서비스 교체
+              {t.swapAwsService}
             </label>
             <select
               value={data.serviceId}
@@ -224,7 +231,7 @@ export function InspectorPanel() {
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              소속 네트워크 / 그룹
+              {t.parentNetworkGroup}
             </label>
             <select
               value={selectedNode.parentId ?? ""}
@@ -233,7 +240,7 @@ export function InspectorPanel() {
               }
               className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#FF9900] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
-              <option value="">그룹 없음 (최상위 캔버스)</option>
+              <option value="">{t.noGroupRoot}</option>
               {groupNodes.map((g) => (
                 <option key={g.id} value={g.id}>
                   {(g.data as AwsGroupData).label}
@@ -244,7 +251,7 @@ export function InspectorPanel() {
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              역할 및 설계 메모
+              {t.roleAndNotes}
             </label>
             <textarea
               rows={4}
@@ -252,14 +259,18 @@ export function InspectorPanel() {
               onChange={(e) =>
                 updateNodeData(selectedNode.id, { description: e.target.value })
               }
-              placeholder="이 컴포넌트의 역할, 선택 이유, 주의사항을 기록하세요"
+              placeholder={t.roleNotesPlaceholder}
               className="w-full resize-none rounded-lg border border-slate-200 px-2.5 py-2 text-xs leading-relaxed text-slate-800 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
 
           <div className="rounded-xl bg-slate-50 p-3 text-[11px] text-slate-600 border border-slate-200/70 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
-            <div className="font-semibold text-slate-700 dark:text-slate-100">{svc.name}</div>
-            <p className="mt-1 leading-relaxed">{svc.description}</p>
+            <div className="font-semibold text-slate-700 dark:text-slate-100">
+              {svc.name}
+            </div>
+            <p className="mt-1 leading-relaxed">
+              {getAwsServiceDescription(svc, locale)}
+            </p>
           </div>
         </div>
       </aside>
@@ -277,9 +288,11 @@ export function InspectorPanel() {
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-[#8C4FFF]" />
             <div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">그룹 컨테이너</h3>
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {t.groupPropsTitle}
+              </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                모서리를 드래그해 크기를 조절하세요
+                {t.groupResizeHint}
               </p>
             </div>
           </div>
@@ -287,7 +300,7 @@ export function InspectorPanel() {
             <button
               type="button"
               onClick={() => duplicateNode(selectedNode.id, true)}
-              title="외부 연결 포함 그룹 복제 (Cmd/Ctrl+Shift+D)"
+              title={t.cloneGroupWithExtTitle}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-amber-50 hover:text-[#D97706] dark:text-slate-400 dark:hover:bg-amber-950/50 dark:hover:text-[#FF9900]"
             >
               <GitFork className="h-3.5 w-3.5" />
@@ -295,7 +308,7 @@ export function InspectorPanel() {
             <button
               type="button"
               onClick={() => duplicateNode(selectedNode.id, false)}
-              title="그룹 통째로 복제 (내부 노드 포함)"
+              title={t.cloneGroupTitle}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <Copy className="h-3.5 w-3.5" />
@@ -303,7 +316,7 @@ export function InspectorPanel() {
             <button
               type="button"
               onClick={() => deleteNode(selectedNode.id)}
-              title="그룹 삭제 (내부 노드는 유지됨)"
+              title={t.deleteGroupTitle}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -314,7 +327,7 @@ export function InspectorPanel() {
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              그룹 이름
+              {t.groupName}
             </label>
             <input
               type="text"
@@ -328,7 +341,7 @@ export function InspectorPanel() {
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              CIDR / 리전 메모
+              {t.cidrMemo}
             </label>
             <input
               type="text"
@@ -336,14 +349,14 @@ export function InspectorPanel() {
               onChange={(e) =>
                 updateNodeData(selectedNode.id, { subtitle: e.target.value })
               }
-              placeholder="예: 10.0.0.0/16 · ap-northeast-2"
+              placeholder={t.cidrPlaceholder}
               className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              경계 유형
+              {t.boundaryType}
             </label>
             <select
               value={data.groupKind}
@@ -366,7 +379,7 @@ export function InspectorPanel() {
 
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              상위 그룹
+              {t.parentGroup}
             </label>
             <select
               value={selectedNode.parentId ?? ""}
@@ -375,7 +388,7 @@ export function InspectorPanel() {
               }
               className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#FF9900] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
-              <option value="">없음 (최상위)</option>
+              <option value="">{t.noParentTop}</option>
               {otherGroups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {(g.data as AwsGroupData).label}
@@ -385,8 +398,7 @@ export function InspectorPanel() {
           </div>
 
           <p className="rounded-lg bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
-            그룹을 삭제해도 내부에 배치된 AWS 서비스 노드는 삭제되지 않고 캔버스로
-            안전하게 분리됩니다.
+            {t.groupDeleteSafeNote}
           </p>
         </div>
       </aside>
@@ -406,15 +418,19 @@ export function InspectorPanel() {
           <div className="flex items-center gap-2">
             <Link2 className="h-4 w-4 text-[#FF9900]" />
             <div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">연결선 속성</h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">트래픽 및 데이터 흐름</p>
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                {t.edgePropsTitle}
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {t.edgePropsSub}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => reverseEdge(selectedEdge.id)}
-              title="방향 반전"
+              title={t.reverseDirection}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -422,7 +438,7 @@ export function InspectorPanel() {
             <button
               type="button"
               onClick={() => deleteEdge(selectedEdge.id)}
-              title="연결선 삭제"
+              title={t.deleteEdge}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -433,7 +449,7 @@ export function InspectorPanel() {
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              연결 라벨 / 프로토콜
+              {t.edgeLabelProtocol}
             </label>
             <input
               type="text"
@@ -441,7 +457,7 @@ export function InspectorPanel() {
               onChange={(e) =>
                 updateEdgeData(selectedEdge.id, { label: e.target.value })
               }
-              placeholder="예: HTTPS, SQL/5432, Async Event"
+              placeholder={t.edgeLabelPlaceholder}
               className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
             <div className="mt-2 flex flex-wrap gap-1">
@@ -462,7 +478,7 @@ export function InspectorPanel() {
 
           <div>
             <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              통신 방식
+              {t.commStyle}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -479,7 +495,7 @@ export function InspectorPanel() {
                     : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
               >
-                실선 (동기)
+                {t.syncSolid}
               </button>
               <button
                 type="button"
@@ -495,14 +511,14 @@ export function InspectorPanel() {
                     : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
               >
-                점선 (비동기)
+                {t.asyncDashed}
               </button>
             </div>
           </div>
 
           <div>
             <label className="mb-1.5 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              선 색상
+              {t.lineColor}
             </label>
             <div className="flex items-center gap-2">
               {EDGE_COLOR_SWATCHES.map((sw) => (
@@ -529,14 +545,18 @@ export function InspectorPanel() {
   }
 
   // 4. Default Overview Inspector (when nothing selected)
+  const presetText = preset ? getPresetText(preset, locale) : null;
+
   return (
     <aside className="flex h-full w-[304px] shrink-0 flex-col border-l border-slate-200 bg-white transition-colors dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <Info className="h-4 w-4 text-[#FF9900]" />
         <div>
-          <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">아키텍처 개요</h3>
+          <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+            {t.overviewTitle}
+          </h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            노드나 연결선을 클릭해 속성을 편집하세요
+            {t.overviewSub}
           </p>
         </div>
       </div>
@@ -544,7 +564,7 @@ export function InspectorPanel() {
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-            구성도 제목
+            {t.diagramTitle}
           </label>
           <input
             type="text"
@@ -556,7 +576,7 @@ export function InspectorPanel() {
 
         <div>
           <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-            아키텍처 설명 (PDF 리포트에 포함)
+            {t.archDescLabel}
           </label>
           <textarea
             rows={3}
@@ -564,26 +584,28 @@ export function InspectorPanel() {
             onChange={(e) =>
               setProjectMeta({ projectDescription: e.target.value })
             }
-            placeholder="서비스 목적과 인프라 설계 의도를 입력하세요"
+            placeholder={t.archDescPlaceholder}
             className="w-full resize-none rounded-lg border border-slate-200 px-2.5 py-2 text-xs leading-relaxed text-slate-800 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/60">
-            <div className="text-[10px] font-medium text-slate-500">
-              구성 리소스
+            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              {t.configuredResources}
             </div>
             <div className="mt-0.5 text-sm font-bold text-slate-800 dark:text-slate-100">
-              {nodes.filter((n) => n.type === "awsService").length}개 서비스
+              {nodes.filter((n) => n.type === "awsService").length}
+              {locale === "en" ? " Services" : "개 서비스"}
             </div>
             <div className="text-[10px] text-slate-400">
-              그룹 {groupNodes.length} · 연결 {edges.length}
+              {t.groupCountPrefix} {groupNodes.length} · {t.connectionsLabel}{" "}
+              {edges.length}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/60">
-            <div className="text-[10px] font-medium text-slate-500">
-              개략 월 비용
+            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              {t.estimatedMonthlyCost}
             </div>
             <input
               type="text"
@@ -591,31 +613,33 @@ export function InspectorPanel() {
               onChange={(e) => setProjectMeta({ estimatedCost: e.target.value })}
               className="mt-0.5 w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
             />
-            <div className="text-[10px] text-slate-400">서울 리전 기준</div>
+            <div className="text-[10px] text-slate-400">
+              {t.seoulRegionRef}
+            </div>
           </div>
         </div>
 
-        {preset && (
+        {presetText && (
           <div className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
             <div>
-              <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+              <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                주요 장점
+                {t.keyStrengths}
               </div>
               <ul className="mt-1 space-y-1 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
-                {preset.highlights.map((h) => (
+                {presetText.highlights.map((h) => (
                   <li key={h}>• {h}</li>
                 ))}
               </ul>
             </div>
             <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700">
-              <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700">
+              <div className="flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="h-3.5 w-3.5" />
-                고려사항
+                {t.considerations}
               </div>
               <ul className="mt-1 space-y-1 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
-                {preset.tradeoffs.map((t) => (
-                  <li key={t}>• {t}</li>
+                {presetText.tradeoffs.map((tr) => (
+                  <li key={tr}>• {tr}</li>
                 ))}
               </ul>
             </div>
@@ -625,14 +649,12 @@ export function InspectorPanel() {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
-              사용 중인 AWS 컴포넌트
+              {t.activeAwsComponents}
             </span>
-            <span className="text-[10px] text-slate-400">실시간 반영</span>
+            <span className="text-[10px] text-slate-400">{t.liveUpdated}</span>
           </div>
           {inventory.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              좌측 팔레트에서 서비스를 추가해 보세요.
-            </p>
+            <p className="text-xs text-slate-400">{t.emptyInventoryHint}</p>
           ) : (
             <div className="space-y-1.5">
               {inventory.map(({ service, count }) => (
