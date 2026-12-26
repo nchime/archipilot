@@ -29,6 +29,7 @@ import type {
 import { AwsServiceIcon } from "@/components/icons/AwsServiceIcon";
 import { ThemeToggleButton, useTheme } from "@/components/theme/ThemeProvider";
 import { AppFooter } from "@/components/common/AppFooter";
+import { HelpButton } from "@/components/common/HelpButton";
 
 function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
   const { theme } = useTheme();
@@ -318,6 +319,7 @@ export function PresetGallery() {
               빈 캔버스 시작
             </button>
             <div className="mx-0.5 h-5 w-px bg-white/15" />
+            <HelpButton className="rounded-xl py-2" />
             <ThemeToggleButton className="rounded-xl py-2" />
           </div>
         </div>

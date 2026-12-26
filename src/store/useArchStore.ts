@@ -90,9 +90,12 @@ interface ArchState {
   // Saved library
   savedProjects: SavedProject[];
   isLayouting: boolean;
+  helpModalOpen: boolean;
 
   // Actions
   setView: (view: "gallery" | "editor") => void;
+  openHelpModal: () => void;
+  closeHelpModal: () => void;
   setProjectMeta: (patch: {
     projectName?: string;
     projectDescription?: string;
@@ -285,8 +288,11 @@ export const useArchStore = create<ArchState>((set, get) => ({
 
   savedProjects: [],
   isLayouting: false,
+  helpModalOpen: false,
 
   setView: (view) => set({ view }),
+  openHelpModal: () => set({ helpModalOpen: true }),
+  closeHelpModal: () => set({ helpModalOpen: false }),
 
   setProjectMeta: (patch) =>
     set((state) => ({

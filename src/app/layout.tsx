@@ -26,8 +26,9 @@ export const metadata: Metadata = {
   authors: [{ name: "nchime", url: "https://nchime.github.io" }],
   creator: "nchime",
   icons: {
-    icon: "/author-icon.jpg",
-    apple: "/author-icon.jpg",
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
   },
   openGraph: {
     type: "website",

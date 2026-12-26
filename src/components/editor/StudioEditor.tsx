@@ -21,6 +21,7 @@ import { InspectorPanel } from "@/components/editor/InspectorPanel";
 import { ExportModal } from "@/components/editor/ExportModal";
 import { ThemeToggleButton } from "@/components/theme/ThemeProvider";
 import { AppFooter } from "@/components/common/AppFooter";
+import { HelpButton } from "@/components/common/HelpButton";
 import type { SavedProject } from "@/types/architecture";
 
 export function StudioEditor() {
@@ -210,6 +211,7 @@ export function StudioEditor() {
 
           <div className="mx-0.5 h-5 w-px bg-white/15" />
 
+          <HelpButton />
           <ThemeToggleButton />
         </div>
       </header>
