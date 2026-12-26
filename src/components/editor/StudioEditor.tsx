@@ -20,6 +20,7 @@ import { ArchitectureCanvas } from "@/components/canvas/ArchitectureCanvas";
 import { InspectorPanel } from "@/components/editor/InspectorPanel";
 import { ExportModal } from "@/components/editor/ExportModal";
 import { ThemeToggleButton } from "@/components/theme/ThemeProvider";
+import { AppFooter } from "@/components/common/AppFooter";
 import type { SavedProject } from "@/types/architecture";
 
 export function StudioEditor() {
@@ -221,6 +222,8 @@ export function StudioEditor() {
         </ReactFlowProvider>
         <InspectorPanel />
       </div>
+
+      <AppFooter compact />
 
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
 

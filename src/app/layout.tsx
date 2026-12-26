@@ -2,10 +2,55 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://archipilot-three.vercel.app";
+
+const title = "ArchiPilot — AWS 아키텍처 구성도 스튜디오";
+const description =
+  "검증된 AWS 아키텍처 프리셋 9종을 선택해 커스텀 편집·스마트 리소스 자동 연결하고 PNG, SVG, PDF 리포트, draw.io, Mermaid로 즉시 내보내는 웹 스튜디오";
+
 export const metadata: Metadata = {
-  title: "ArchiPilot — AWS 아키텍처 구성도 스튜디오",
-  description:
-    "자주 사용하는 AWS 아키텍처 프리셋을 선택해 편집하고 PNG, SVG, PDF, draw.io, Mermaid로 내보내는 웹 스튜디오",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  keywords: [
+    "AWS",
+    "클라우드 아키텍처",
+    "아키텍처 구성도",
+    "ArchiPilot",
+    "AWS Architecture",
+    "draw.io",
+    "Mermaid",
+    "클라우드 설계",
+  ],
+  authors: [{ name: "nchime", url: "https://nchime.github.io" }],
+  creator: "nchime",
+  icons: {
+    icon: "/author-icon.jpg",
+    apple: "/author-icon.jpg",
+  },
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    siteName: "ArchiPilot",
+    title,
+    description,
+    url: "/",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1269,
+        height: 961,
+        alt: "ArchiPilot — AWS 아키텍처 구성도 스튜디오 미리보기",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.jpg"],
+  },
 };
 
 export default function RootLayout({

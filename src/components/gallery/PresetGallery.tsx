@@ -28,6 +28,7 @@ import type {
 } from "@/types/architecture";
 import { AwsServiceIcon } from "@/components/icons/AwsServiceIcon";
 import { ThemeToggleButton, useTheme } from "@/components/theme/ThemeProvider";
+import { AppFooter } from "@/components/common/AppFooter";
 
 function PresetMiniDiagram({ preset }: { preset: ArchitecturePreset }) {
   const { theme } = useTheme();
@@ -269,7 +270,7 @@ export function PresetGallery() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#232F3E] text-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
@@ -322,7 +323,7 @@ export function PresetGallery() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
         {/* Compact Hero & Filter Bar */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -544,6 +545,7 @@ export function PresetGallery() {
           )}
         </section>
       </main>
+      <AppFooter />
     </div>
   );
 }
